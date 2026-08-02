@@ -1,0 +1,81 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import Modal from '@/components/Modal';
+import { toast } from '@/lib/toast';
+
+export default function GymsPage() {
+  const supabase = createClient();
+  const [gyms, setGyms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState(null); // {id?, name, city, notes}
+
+  useEffect(() => { load(); }, []);
+
+  async function load() {
+    setLoading(true);
+    const { data, error } = await supabase.from('gyms').select('*').order('name');
+    if (error) toast('Erro ao carregar academias.', 'error');
+    setGyms(data || []);
+    setLoading(false);
+  }
+
+  function openNew() { setModal({ name: '', city: '', notes: '' }); }
+  function openEdit(g) { setModal({ ...g }); }
+
+  async function save() {
+    if (!modal.name.trim()) { toast('Dê um nome à academia.', 'error'); return; }
+    const payload = { name: modal.name.trim(), city: modal.city?.trim() || null, notes: modal.notes?.trim() || null };
+    if (modal.id) {
+      const { error } = await supabase.from('gyms').update(payload).eq('id', modal.id);
+      if (error) { toast('Erro ao salvar.', 'error'); return; }
+    } else {
+      const { error } = await supabase.from('gyms').insert(payload);
+      if (error) { toast('Erro ao salvar.', 'error'); return; }
+    }
+    setModal(null);
+    toast('Academia salva.', 'success');
+    load();
+  }
+
+  async function remove(id) {
+    if (!confirm('Excluir esta academia?')) return;
+    const { error } = await supabase.from('gyms').delete().eq('id', id);
+    if (error) { toast('Erro ao excluir.', 'error'); return; }
+    toast('Academia excluída.');
+    load();
+  }
+
+  return (
+    <div>
+      <div className="section-title"><h2>Academias</h2><button className="btn btn-primary" onClick={openNew}>+ Nova academia</button></div>
+      {loading ? (
+        <div className="empty">Carregando...</div>
+      ) : !gyms.length ? (
+        <div className="empty"><div className="big">🏢</div>Nenhuma academia cadastrada.</div>
+      ) : (
+        <div className="grid" style={{ gap: 10 }}>
+          {gyms.map((g) => (
+            <div key={g.id} className="list-item">
+              <div className="main"><h3>{g.name}</h3><div className="faint">{g.city || ''} {g.notes ? '· ' + g.notes : ''}</div></div>
+              <div className="actions">
+                <button className="btn btn-sm" onClick={() => openEdit(g)}>✏️</button>
+                <button className="btn btn-sm btn-danger" onClick={() => remove(g.id)}>🗑️</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {modal && (
+        <Modal onClose={() => setModal(null)}>
+          <div className="modal-head"><h2>{modal.id ? 'Editar academia' : 'Nova academia'}</h2><button className="icon-btn" onClick={() => setModal(null)}>✕</button></div>
+          <div className="field"><label>Nome</label><input value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} /></div>
+          <div className="field"><label>Cidade (opcional)</label><input value={modal.city || ''} onChange={(e) => setModal({ ...modal, city: e.target.value })} /></div>
+          <div className="field"><label>Observações (opcional)</label><textarea value={modal.notes || ''} onChange={(e) => setModal({ ...modal, notes: e.target.value })} /></div>
+          <button className="btn btn-primary btn-block" onClick={save}>Salvar</button>
+        </Modal>
+      )}
+    </div>
+  );
+}

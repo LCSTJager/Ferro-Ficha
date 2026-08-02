@@ -1,0 +1,107 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import Modal from '@/components/Modal';
+import { toast } from '@/lib/toast';
+import { fmtDate, fmtDateTime, fmtDuration, calcSessionVolume } from '@/lib/utils';
+
+export default function HistoryPage() {
+  const supabase = createClient();
+  const [sessions, setSessions] = useState([]);
+  const [gyms, setGyms] = useState([]);
+  const [workouts, setWorkouts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filters, setFilters] = useState({ date: '', gymId: '', workoutId: '' });
+  const [detail, setDetail] = useState(null);
+
+  useEffect(() => { load(); }, []);
+
+  async function load() {
+    setLoading(true);
+    const [{ data: s }, { data: g }, { data: w }] = await Promise.all([
+      supabase.from('sessions').select('*').order('start_time', { ascending: false }),
+      supabase.from('gyms').select('id,name'),
+      supabase.from('workouts').select('id,name'),
+    ]);
+    setSessions(s || []);
+    setGyms(g || []);
+    setWorkouts(w || []);
+    setLoading(false);
+  }
+
+  async function remove(id) {
+    if (!confirm('Excluir esta sessão do histórico? Essa ação não pode ser desfeita.')) return;
+    const { error } = await supabase.from('sessions').delete().eq('id', id);
+    if (error) { toast('Erro ao excluir.', 'error'); return; }
+    setDetail(null);
+    toast('Sessão excluída.');
+    load();
+  }
+
+  const filtered = sessions.filter((s) => {
+    if (filters.date && s.start_time.slice(0, 10) !== filters.date) return false;
+    if (filters.gymId && s.gym_id !== filters.gymId) return false;
+    if (filters.workoutId && s.workout_id !== filters.workoutId) return false;
+    return true;
+  });
+
+  return (
+    <div>
+      <div className="section-title"><h2>Histórico</h2></div>
+      <div className="filters">
+        <input type="date" value={filters.date} onChange={(e) => setFilters({ ...filters, date: e.target.value })} />
+        <select value={filters.gymId} onChange={(e) => setFilters({ ...filters, gymId: e.target.value })}>
+          <option value="">Todas academias</option>
+          {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+        <select value={filters.workoutId} onChange={(e) => setFilters({ ...filters, workoutId: e.target.value })}>
+          <option value="">Todos treinos</option>
+          {workouts.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        </select>
+        <button className="btn btn-sm" onClick={() => setFilters({ date: '', gymId: '', workoutId: '' })}>Limpar</button>
+      </div>
+
+      {loading ? (
+        <div className="empty">Carregando...</div>
+      ) : !filtered.length ? (
+        <div className="empty"><div className="big">🕓</div>Nenhuma sessão encontrada.</div>
+      ) : (
+        <div className="grid" style={{ gap: 8 }}>
+          {filtered.map((s) => {
+            const gym = gyms.find((g) => g.id === s.gym_id);
+            return (
+              <div key={s.id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => setDetail(s)}>
+                <div className="main">
+                  <h3>{s.workout_name}</h3>
+                  <div className="faint">{fmtDateTime(s.start_time)} · {fmtDuration(s.duration_sec)} {gym ? '· ' + gym.name : ''}</div>
+                </div>
+                {s.overall_rating ? <span className="tag">★ {s.overall_rating}</span> : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {detail && (
+        <Modal onClose={() => setDetail(null)}>
+          <div className="modal-head"><h2>{detail.workout_name}</h2><button className="icon-btn" onClick={() => setDetail(null)}>✕</button></div>
+          <div className="faint" style={{ marginBottom: 10 }}>
+            {fmtDateTime(detail.start_time)} → {fmtDateTime(detail.end_time)} · duração {fmtDuration(detail.duration_sec)}<br />
+            {gyms.find((g) => g.id === detail.gym_id) ? 'Academia: ' + gyms.find((g) => g.id === detail.gym_id).name : ''}<br />
+            {detail.overall_rating ? 'Nota: ' + detail.overall_rating + '/10 · ' : ''}{detail.energy_level ? 'Energia: ' + detail.energy_level + '/10' : ''}<br />
+            Volume total: <strong>{(detail.total_volume ?? calcSessionVolume(detail.exercises)).toLocaleString('pt-BR')} kg</strong>
+          </div>
+          {detail.feeling ? <div className="faint" style={{ marginBottom: 8 }}>😌 {detail.feeling}</div> : null}
+          {detail.notes ? <div className="faint" style={{ marginBottom: 12 }}>📝 {detail.notes}</div> : null}
+          {(detail.exercises || []).map((ex, i) => (
+            <div className="ex-row" key={i}>
+              <strong>{ex.name}</strong> <span className="faint">({ex.muscleGroup})</span>
+              <div className="meta">{ex.sets.map((set) => `${set.reps}x${set.weight || '—'}kg`).join(' · ')}</div>
+            </div>
+          ))}
+          <button className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={() => remove(detail.id)}>Excluir sessão</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
