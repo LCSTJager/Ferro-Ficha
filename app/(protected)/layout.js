@@ -10,6 +10,7 @@ const TABS = [
   { id: 'gyms', href: '/gyms', label: 'Academias', icon: '🏢' },
   { id: 'history', href: '/history', label: 'Histórico', icon: '🕓' },
   { id: 'stats', href: '/stats', label: 'Estatísticas', icon: '📈' },
+  { id: 'data', href: '/data', label: 'Dados', icon: '💾' },
 ];
 
 export default function ProtectedLayout({ children }) {

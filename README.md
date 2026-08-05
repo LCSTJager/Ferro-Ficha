@@ -10,7 +10,10 @@ Front-end em **Next.js**, banco de dados **Supabase** (Postgres + Auth), deploy 
 4. Vá em **SQL Editor > New query**, cole todo o conteúdo do arquivo `sql/schema.sql` deste projeto e clique em **Run**. Isso cria as tabelas `gyms`, `workouts` e `sessions`, já com Row Level Security habilitado (cada login só enxerga os próprios dados).
 5. Vá em **Project Settings > API** e anote dois valores:
    - **Project URL** → vai virar `NEXT_PUBLIC_SUPABASE_URL`
-   - **anon public key** → vai virar `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - A chave pública do projeto → vai virar `NEXT_PUBLIC_SUPABASE_ANON_KEY`. O Supabase mudou o nome dessa chave recentemente; dependendo de quando você criou o projeto, você verá uma destas duas telas:
+     - Aba **"Publishable and secret API keys"** (padrão novo): copie a **Publishable key** (começa com `sb_publishable_...`).
+     - Aba **"Legacy anon, service_role API keys"** (padrão antigo): copie a chave marcada **`anon` `public`**.
+     - Em qualquer um dos dois casos, **nunca** use a Secret key (`sb_secret_...`) nem a `service_role` — essas ignoram o Row Level Security e não podem ficar expostas no navegador.
 6. (Opcional, recomendado pra uso pessoal) Em **Authentication > Providers > Email**, você pode desativar a exigência de confirmação por e-mail ("Confirm email") pra conseguir logar imediatamente após criar sua conta, sem depender de configurar envio de e-mail. Se deixar ativado, o Supabase envia um e-mail de confirmação usando o serviço de e-mail padrão dele (limitado, mas funciona para poucos usuários).
 
 ## 2. Rodar localmente (opcional, pra testar antes de publicar)
@@ -47,4 +50,4 @@ Pronto — o app está no ar, gratuito, com login próprio e dados isolados por 
 
 ## O que ficou de fora nesta primeira versão hospedada
 
-Pra focar no essencial da migração (autenticação + banco compartilhado), a exportação em **XML e XLSX** e a importação de backup **JSON** da versão original não foram portadas ainda. Se quiser, é só pedir que eu adiciono — inclusive dá pra fazer uma rota de exportação que gera o arquivo a partir dos dados do Supabase.
+A aba **Dados** já traz importação de backup JSON (inclusive do arquivo exportado pela versão local, em `.html`, do Ferro & Ficha) e exportação em JSON. A exportação em **XML e XLSX** da versão original não foi portada ainda — se quiser, é só pedir que eu adiciono.
