@@ -82,12 +82,15 @@ export default function SessionPage() {
     persist(next);
   }
   function addLibraryExercise(e) {
+    const plannedSets = e.plannedSets || [];
     const next = structuredClone(session);
     next.exercises.push({
       exerciseId: e.id, name: e.name, muscleGroup: e.muscleGroup,
-      plannedSummary: plannedSummary(e.plannedSets),
+      plannedSummary: plannedSummary(plannedSets),
       completed: false,
-      sets: e.plannedSets.map((ps, i) => ({ setNumber: i + 1, weight: ps.weight === '' || ps.weight == null ? '' : ps.weight, reps: ps.reps, notes: '' })),
+      sets: plannedSets.length
+        ? plannedSets.map((ps, i) => ({ setNumber: i + 1, weight: ps.weight === '' || ps.weight == null ? '' : ps.weight, reps: ps.reps, notes: '' }))
+        : [{ setNumber: 1, weight: '', reps: 10, notes: '' }],
     });
     persist(next);
     setAddModal(false);

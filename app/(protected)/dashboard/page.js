@@ -26,41 +26,59 @@ export default function DashboardPage() {
     firstOfMonth.setDate(1);
     firstOfMonth.setHours(0, 0, 0, 0);
 
-    const [{ data: w }, { data: g }, { data: recentSessions }, { count }] = await Promise.all([
-      supabase.from('workouts').select('id,name,category,exercises').order('created_at', { ascending: false }),
-      supabase.from('gyms').select('id,name'),
-      supabase.from('sessions').select('*').order('start_time', { ascending: false }).limit(4),
-      supabase.from('sessions').select('id', { count: 'exact', head: true }).gte('start_time', firstOfMonth.toISOString()),
-    ]);
-    setWorkouts(w || []);
-    setGyms(g || []);
-    setRecent(recentSessions || []);
-    setMonthCount(count || 0);
+    try {
+      const [{ data: w, error: wErr }, { data: g, error: gErr }, { data: recentSessions, error: sErr }, { count, error: cErr }] = await Promise.all([
+        supabase.from('workouts').select('id,name,category,exercises').order('created_at', { ascending: false }),
+        supabase.from('gyms').select('id,name'),
+        supabase.from('sessions').select('*').order('start_time', { ascending: false }).limit(4),
+        supabase.from('sessions').select('id', { count: 'exact', head: true }).gte('start_time', firstOfMonth.toISOString()),
+      ]);
+      const firstError = wErr || gErr || sErr || cErr;
+      if (firstError) throw firstError;
+      setWorkouts(w || []);
+      setGyms(g || []);
+      setRecent(recentSessions || []);
+      setMonthCount(count || 0);
+    } catch (err) {
+      console.error('Erro ao carregar dashboard:', err);
+      toast('Erro ao carregar seus dados: ' + (err.message || 'tente recarregar a página.'), 'error');
+    }
     setLoading(false);
   }
 
   function startSession(workout) {
-    setShowStartModal(false);
-    const session = {
-      workoutId: workout.id,
-      workoutName: workout.name,
-      startTime: new Date().toISOString(),
-      exercises: workout.exercises.map((e) => ({
-        exerciseId: e.id,
-        name: e.name,
-        muscleGroup: e.muscleGroup,
-        plannedSummary: plannedSummary(e.plannedSets),
-        completed: false,
-        sets: e.plannedSets.map((ps, i) => ({
-          setNumber: i + 1,
-          weight: ps.weight === '' || ps.weight == null ? '' : ps.weight,
-          reps: ps.reps,
-          notes: '',
-        })),
-      })),
-    };
-    saveActiveSession(session);
-    router.push('/session');
+    try {
+      setShowStartModal(false);
+      const exercises = workout.exercises || [];
+      const session = {
+        workoutId: workout.id,
+        workoutName: workout.name,
+        startTime: new Date().toISOString(),
+        exercises: exercises.map((e) => {
+          const plannedSets = e.plannedSets || [];
+          return {
+            exerciseId: e.id,
+            name: e.name,
+            muscleGroup: e.muscleGroup,
+            plannedSummary: plannedSummary(plannedSets),
+            completed: false,
+            sets: plannedSets.length
+              ? plannedSets.map((ps, i) => ({
+                  setNumber: i + 1,
+                  weight: ps.weight === '' || ps.weight == null ? '' : ps.weight,
+                  reps: ps.reps,
+                  notes: '',
+                }))
+              : [{ setNumber: 1, weight: '', reps: 10, notes: '' }],
+          };
+        }),
+      };
+      saveActiveSession(session);
+      router.push('/session');
+    } catch (err) {
+      console.error('Erro ao iniciar treino:', err);
+      toast('Não consegui iniciar esse treino: ' + (err.message || 'erro desconhecido.'), 'error');
+    }
   }
 
   function startEmptySession() {
@@ -128,7 +146,7 @@ export default function DashboardPage() {
             {workouts.length ? (
               workouts.map((w) => (
                 <div key={w.id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => startSession(w)}>
-                  <div className="main"><h3>{w.name}</h3><div className="faint">{w.category} · {w.exercises.length} exercícios</div></div>
+                  <div className="main"><h3>{w.name}</h3><div className="faint">{w.category} · {(w.exercises || []).length} exercícios</div></div>
                   <span>▶️</span>
                 </div>
               ))
