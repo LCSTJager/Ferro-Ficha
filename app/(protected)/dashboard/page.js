@@ -73,7 +73,11 @@ export default function DashboardPage() {
           };
         }),
       };
-      saveActiveSession(session);
+      const ok = saveActiveSession(session);
+      if (!ok) {
+        toast('Não consegui salvar o treino no seu navegador (armazenamento local bloqueado). Tente sair do modo privado/anônimo ou desativar bloqueadores de rastreamento.', 'error');
+        return;
+      }
       router.push('/session');
     } catch (err) {
       console.error('Erro ao iniciar treino:', err);
@@ -83,12 +87,16 @@ export default function DashboardPage() {
 
   function startEmptySession() {
     setShowStartModal(false);
-    saveActiveSession({
+    const ok = saveActiveSession({
       workoutId: null,
       workoutName: 'Treino livre',
       startTime: new Date().toISOString(),
       exercises: [],
     });
+    if (!ok) {
+      toast('Não consegui salvar o treino no seu navegador (armazenamento local bloqueado). Tente sair do modo privado/anônimo ou desativar bloqueadores de rastreamento.', 'error');
+      return;
+    }
     router.push('/session');
   }
 
