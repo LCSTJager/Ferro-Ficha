@@ -92,3 +92,43 @@ create policy "workouts_owner" on workouts
 drop policy if exists "sessions_owner" on sessions;
 create policy "sessions_owner" on sessions
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------------
+-- FICHAS COMPARTILHADAS (link de compartilhamento)
+-- Guarda uma cópia da ficha (sem histórico, sem cargas) identificada por um
+-- código aleatório. Quem tem o código lê a ficha pela função abaixo; a tabela
+-- em si só é visível para o dono.
+-- ---------------------------------------------------------------------------
+create table if not exists shared_workouts (
+  code text primary key default substr(replace(gen_random_uuid()::text, '-', ''), 1, 16),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  workout_id uuid not null references workouts(id) on delete cascade,
+  name text not null,
+  category text,
+  description text,
+  exercises jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (workout_id)
+);
+
+alter table shared_workouts enable row level security;
+
+create policy "shared_select_own" on shared_workouts for select using (auth.uid() = user_id);
+create policy "shared_insert_own" on shared_workouts for insert with check (auth.uid() = user_id);
+create policy "shared_update_own" on shared_workouts for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "shared_delete_own" on shared_workouts for delete using (auth.uid() = user_id);
+
+create or replace function get_shared_workout(p_code text)
+returns table (name text, category text, description text, exercises jsonb)
+language sql
+security definer
+set search_path = public
+as $$
+  select s.name, s.category, s.description, s.exercises
+  from public.shared_workouts s
+  where s.code = p_code
+$$;
+
+revoke all on function get_shared_workout(text) from public, anon;
+grant execute on function get_shared_workout(text) to authenticated;

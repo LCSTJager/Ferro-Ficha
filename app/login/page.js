@@ -33,7 +33,9 @@ export default function LoginPage() {
       if (error) {
         setError(traduzErro(error.message));
       } else {
-        router.push('/dashboard');
+        // só aceita caminhos internos (evita redirecionar para outro site)
+        const next = new URLSearchParams(window.location.search).get('next') || '';
+        router.push(next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
         router.refresh();
       }
     } else {
