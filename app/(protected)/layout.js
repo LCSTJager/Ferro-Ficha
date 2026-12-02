@@ -85,6 +85,7 @@ export default function ProtectedLayout({ children }) {
 
       {showBanner && (
         <div
+          className="ff-banner"
           onClick={() => router.push('/session')}
           style={{
             cursor: 'pointer', background: 'var(--accent)', color: 'var(--accent-ink)',

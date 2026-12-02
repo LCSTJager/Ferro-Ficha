@@ -138,3 +138,74 @@ input[type=range]{accent-color:var(--accent);padding:0;}
 .auth-brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:20px;}
 .auth-error{color:var(--danger);font-size:13px;margin-bottom:10px;}
 .auth-info{color:var(--success);font-size:13px;margin-bottom:10px;}
+
+/* ===== Animações =====
+   Regra: só opacity/transform, com fill-mode "backwards" (nunca "both"), para que
+   nenhum transform fique preso nos elementos e quebre os modais (position:fixed). */
+@keyframes ff-rise{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+@keyframes ff-fade{from{opacity:0;}to{opacity:1;}}
+@keyframes ff-sheet{from{opacity:0;transform:translateY(40px) scale(.98);}to{opacity:1;transform:none;}}
+@keyframes ff-toast{from{opacity:0;transform:translateY(16px) scale(.94);}60%{transform:translateY(-3px) scale(1.01);}to{opacity:1;transform:none;}}
+@keyframes ff-float{0%,100%{transform:translateY(0) rotate(0);}50%{transform:translateY(-5px) rotate(-6deg);}}
+@keyframes ff-glow{0%,100%{box-shadow:0 0 0 6px var(--bg),0 0 0 8px var(--border),0 0 0 rgba(242,183,5,0);}50%{box-shadow:0 0 0 6px var(--bg),0 0 0 8px var(--border),0 0 28px rgba(242,183,5,.45);}}
+@keyframes ff-sweep{from{transform:translateX(-120%);}to{transform:translateX(220%);}}
+@keyframes ff-pulse{0%,100%{opacity:1;}50%{opacity:.82;}}
+@keyframes ff-done{0%{transform:scale(1);}40%{transform:scale(1.015);box-shadow:0 0 0 4px rgba(95,174,114,.25);}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(95,174,114,0);}}
+@keyframes ff-tick{0%,100%{transform:none;}50%{transform:scale(1.04);}}
+
+/* entrada de página: o conteúdo sobe em cascata */
+main > div > *:not(.modal-backdrop){animation:ff-rise .45s cubic-bezier(.2,.7,.2,1) backwards;}
+main > div > *:nth-child(2){animation-delay:.05s;}
+main > div > *:nth-child(3){animation-delay:.10s;}
+main > div > *:nth-child(4){animation-delay:.15s;}
+main > div > *:nth-child(5){animation-delay:.20s;}
+main > div > *:nth-child(6){animation-delay:.25s;}
+main > div > *:nth-child(n+7){animation-delay:.30s;}
+.grid > .stat-card, .grid > .list-item, .grid > .card{animation:ff-rise .4s cubic-bezier(.2,.7,.2,1) backwards;}
+.grid > :nth-child(2){animation-delay:.07s;}
+.grid > :nth-child(3){animation-delay:.14s;}
+.grid > :nth-child(4){animation-delay:.21s;}
+.grid > :nth-child(n+5){animation-delay:.28s;}
+.ex-card{animation:ff-rise .4s cubic-bezier(.2,.7,.2,1) backwards;}
+
+/* botões, cards e itens reagem ao toque */
+.btn,.icon-btn,nav.tabs button,.bottom-nav button{transition:transform .15s ease,background .2s,border-color .2s,color .2s,box-shadow .2s,opacity .2s;}
+.btn:not(:disabled):hover{transform:translateY(-1px);border-color:var(--accent);}
+.btn-primary:not(:disabled):hover{box-shadow:0 6px 18px rgba(242,183,5,.35);}
+.btn:not(:disabled):active,.icon-btn:active{transform:scale(.96);}
+.icon-btn:hover{border-color:var(--accent);transform:rotate(12deg);}
+.list-item,.stat-card{transition:transform .2s ease,border-color .2s,box-shadow .2s;}
+.list-item:hover,.stat-card:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:var(--shadow);}
+.list-item:active{transform:scale(.99);}
+
+/* navegação: aba ativa e ícones da barra inferior */
+nav.tabs button:hover{color:var(--text);}
+.bottom-nav button .bn-icon{transition:transform .25s cubic-bezier(.3,1.6,.5,1);}
+.bottom-nav button.active .bn-icon{transform:translateY(-3px) scale(1.15);}
+
+/* hero: anilha flutuando, brilho e brilho varrendo o card */
+.hero-start .plate{animation:ff-float 4s ease-in-out infinite,ff-glow 3s ease-in-out infinite;}
+.hero-start::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.07),transparent);animation:ff-sweep 5s ease-in-out 1s infinite;pointer-events:none;}
+.hero-start .go{transition:transform .2s,box-shadow .2s;}
+.hero-start .go:hover{transform:scale(1.05);}
+.brand-plate{transition:transform .6s cubic-bezier(.3,1.4,.5,1);}
+.brand:hover .brand-plate{transform:rotate(360deg);}
+
+/* treino em andamento */
+.timer-box .t{animation:ff-tick 1s ease-in-out infinite;display:inline-block;}
+.ex-card{transition:border-color .3s,box-shadow .3s;}
+.ex-card.done{animation:ff-done .6s ease;}
+.set-row input{transition:border-color .2s,box-shadow .2s,transform .15s;}
+.set-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(242,183,5,.18);outline:none;transform:scale(1.03);}
+
+/* modais e toasts */
+.modal-backdrop{animation:ff-fade .2s ease backwards;backdrop-filter:blur(3px);}
+.modal{animation:ff-sheet .3s cubic-bezier(.2,.8,.2,1) backwards;}
+.toast{animation:ff-toast .4s cubic-bezier(.2,.8,.2,1) backwards;}
+
+
+/* quem prefere menos movimento não vê nada disso */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+}
+.ff-banner{animation:ff-pulse 2.4s ease-in-out infinite;}
