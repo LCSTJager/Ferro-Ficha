@@ -8,6 +8,7 @@ import {
   fmtDuration, loadActiveSession, saveActiveSession, clearActiveSession,
   calcSessionVolume, plannedSummary, uid, MUSCLE_GROUPS,
 } from '@/lib/utils';
+import { fetchExerciseHistory, buildSetsWithPlaceholders, normName } from '@/lib/history';
 
 export default function SessionPage() {
   const supabase = createClient();
@@ -15,13 +16,15 @@ export default function SessionPage() {
   const [session, setSession] = useState(undefined); // undefined = ainda não carregou, null = não há sessão
   const [elapsed, setElapsed] = useState(0);
   const [gyms, setGyms] = useState([]);
-  const [library, setLibrary] = useState([]); // exercícios de todas as fichas, deduplicados
+  const [library, setLibrary] = useState([]); // exercícios das fichas + os já feitos em sessões anteriores (inclui avulsos)
+  const [history, setHistory] = useState(new Map()); // última ocorrência de cada exercício, por nome
   const [addModal, setAddModal] = useState(false);
   const [adhoc, setAdhoc] = useState({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
   const [finishModal, setFinishModal] = useState(false);
-  const [finishForm, setFinishForm] = useState({ rating: 8, energy: 7, feeling: '', gymId: '', notes: '' });
+  const [finishForm, setFinishForm] = useState({ rating: 8, energy: 7, feeling: '', gymId: '', notes: '', saveAsWorkout: false, workoutName: '' });
   const [saving, setSaving] = useState(false);
   const tickRef = useRef(null);
+  const createdWorkoutRef = useRef(null); // ficha criada ao finalizar, caso o salvamento da sessão precise ser repetido
 
   useEffect(() => {
     const s = loadActiveSession();
@@ -43,8 +46,32 @@ export default function SessionPage() {
       supabase.from('workouts').select('exercises'),
     ]);
     setGyms(g || []);
+
+    let hist = new Map();
+    try {
+      hist = await fetchExerciseHistory(supabase);
+    } catch (err) {
+      console.error('Erro ao buscar histórico de exercícios:', err);
+      toast('Não consegui buscar os exercícios e cargas anteriores.', 'error');
+    }
+    setHistory(hist);
+
+    // Biblioteca: exercícios das fichas primeiro; depois os que só existem no
+    // histórico (ex.: avulsos adicionados em treinos anteriores).
     const map = new Map();
-    (w || []).forEach((wk) => (wk.exercises || []).forEach((e) => { if (!map.has(e.name)) map.set(e.name, e); }));
+    (w || []).forEach((wk) => (wk.exercises || []).forEach((e) => {
+      const key = normName(e.name);
+      if (key && !map.has(key)) map.set(key, { key, id: e.id, name: e.name, muscleGroup: e.muscleGroup, plannedSets: e.plannedSets || [] });
+    }));
+    hist.forEach((h, key) => {
+      if (!map.has(key)) {
+        map.set(key, {
+          key, id: uid(), name: h.name, muscleGroup: h.muscleGroup,
+          plannedSets: h.sets.map((s) => ({ reps: s.reps, weight: s.weight })),
+          fromHistory: true,
+        });
+      }
+    });
     setLibrary([...map.values()].sort((a, b) => a.name.localeCompare(b.name)));
   }
 
@@ -62,12 +89,35 @@ export default function SessionPage() {
     const next = structuredClone(session);
     const sets = next.exercises[ei].sets;
     const last = sets[sets.length - 1];
-    sets.push({ setNumber: sets.length + 1, weight: last ? last.weight : '', reps: last ? last.reps : 10, notes: '' });
+    sets.push({
+      setNumber: sets.length + 1,
+      weight: '', reps: '',
+      weightPlaceholder: last ? (last.weight !== '' ? last.weight : last.weightPlaceholder) : '',
+      repsPlaceholder: last ? (last.reps !== '' ? last.reps : last.repsPlaceholder) : '',
+      notes: '',
+    });
     persist(next);
   }
   function removeSet(ei) {
     const next = structuredClone(session);
     next.exercises[ei].sets.pop();
+    persist(next);
+  }
+  // Preenche um campo (ou a série inteira) com o valor mostrado como dica —
+  // evita redigitar quando o peso/reps foi igual ao da última vez.
+  function fillSetFromPlaceholder(ei, si) {
+    const next = structuredClone(session);
+    const set = next.exercises[ei].sets[si];
+    if (set.weightPlaceholder !== '' && set.weightPlaceholder != null) set.weight = set.weightPlaceholder;
+    if (set.repsPlaceholder !== '' && set.repsPlaceholder != null) set.reps = set.repsPlaceholder;
+    persist(next);
+  }
+  function fillAllSetsFromPlaceholder(ei) {
+    const next = structuredClone(session);
+    next.exercises[ei].sets.forEach((set) => {
+      if (set.weightPlaceholder !== '' && set.weightPlaceholder != null) set.weight = set.weightPlaceholder;
+      if (set.repsPlaceholder !== '' && set.repsPlaceholder != null) set.reps = set.repsPlaceholder;
+    });
     persist(next);
   }
   function toggleDone(ei, val) {
@@ -86,11 +136,9 @@ export default function SessionPage() {
     const next = structuredClone(session);
     next.exercises.push({
       exerciseId: e.id, name: e.name, muscleGroup: e.muscleGroup,
-      plannedSummary: plannedSummary(plannedSets),
+      plannedSummary: e.fromHistory ? '' : plannedSummary(plannedSets),
       completed: false,
-      sets: plannedSets.length
-        ? plannedSets.map((ps, i) => ({ setNumber: i + 1, weight: ps.weight === '' || ps.weight == null ? '' : ps.weight, reps: ps.reps, notes: '' }))
-        : [{ setNumber: 1, weight: '', reps: 10, notes: '' }],
+      sets: buildSetsWithPlaceholders(plannedSets, history.get(normName(e.name))?.sets),
     });
     persist(next);
     setAddModal(false);
@@ -101,11 +149,13 @@ export default function SessionPage() {
     const sets = parseInt(adhoc.sets) || 1;
     const reps = parseInt(adhoc.reps) || 1;
     const next = structuredClone(session);
+    const planned = Array.from({ length: sets }, () => ({ reps, weight: '' }));
     next.exercises.push({
       exerciseId: uid(), name: adhoc.name.trim(), muscleGroup: adhoc.muscleGroup,
-      plannedSummary: plannedSummary(Array.from({ length: sets }, () => ({ reps, weight: '' }))),
+      plannedSummary: plannedSummary(planned),
       completed: false,
-      sets: Array.from({ length: sets }, (_, i) => ({ setNumber: i + 1, weight: '', reps, notes: '' })),
+      // se o nome já foi usado antes, as cargas da última vez entram como placeholder
+      sets: buildSetsWithPlaceholders(planned, history.get(normName(adhoc.name))?.sets),
     });
     persist(next);
     setAddModal(false);
@@ -114,11 +164,56 @@ export default function SessionPage() {
   }
 
   async function finalize() {
+    const wantsNewWorkout = !session.workoutId && finishForm.saveAsWorkout;
+    const newWorkoutName = finishForm.workoutName.trim();
+    if (wantsNewWorkout && !newWorkoutName) { toast('Dê um nome para a nova ficha.', 'error'); return; }
+
     setSaving(true);
+
+    // Placeholders são só visuais: não vão para o histórico.
+    const exercises = session.exercises.map((ex) => ({
+      ...ex,
+      sets: ex.sets.map(({ weightPlaceholder, repsPlaceholder, ...set }) => set),
+    }));
+
+    let workoutId = session.workoutId;
+    let workoutName = session.workoutName;
+
+    // Treino livre salvo como ficha: séries, reps e cargas feitas viram o planejado.
+    if (wantsNewWorkout) {
+      if (!createdWorkoutRef.current) {
+        const newWorkout = {
+          name: newWorkoutName,
+          category: 'Personalizada',
+          description: '',
+          exercises: session.exercises.map((ex) => ({
+            id: uid(),
+            name: ex.name,
+            muscleGroup: ex.muscleGroup,
+            notes: '',
+            plannedSets: ex.sets.map((s) => ({
+              reps: s.reps !== '' && s.reps != null ? s.reps : (s.repsPlaceholder !== '' && s.repsPlaceholder != null ? s.repsPlaceholder : 10),
+              weight: s.weight !== '' && s.weight != null ? s.weight : '',
+            })),
+          })),
+        };
+        const { data: created, error: wErr } = await supabase.from('workouts').insert(newWorkout).select('id').single();
+        if (wErr || !created) {
+          setSaving(false);
+          toast('Erro ao criar a ficha: ' + (wErr?.message || 'tente de novo.') + ' O treino continua em andamento.', 'error');
+          return;
+        }
+        createdWorkoutRef.current = { id: created.id, name: newWorkoutName };
+      }
+      // se a sessão falhar logo abaixo e o usuário tentar de novo, reaproveita a ficha já criada
+      workoutId = createdWorkoutRef.current.id;
+      workoutName = createdWorkoutRef.current.name;
+    }
+
     const endTime = new Date().toISOString();
     const payload = {
-      workout_id: session.workoutId,
-      workout_name: session.workoutName,
+      workout_id: workoutId,
+      workout_name: workoutName,
       gym_id: finishForm.gymId || null,
       start_time: session.startTime,
       end_time: endTime,
@@ -127,12 +222,13 @@ export default function SessionPage() {
       energy_level: parseInt(finishForm.energy) || null,
       feeling: finishForm.feeling.trim(),
       notes: finishForm.notes.trim(),
-      exercises: session.exercises,
-      total_volume: calcSessionVolume(session.exercises),
+      exercises,
+      total_volume: calcSessionVolume(exercises),
     };
     const { error } = await supabase.from('sessions').insert(payload);
     setSaving(false);
-    if (error) { toast('Erro ao salvar sessão.', 'error'); return; }
+    if (error) { toast('Erro ao salvar sessão: ' + error.message + ' O treino continua em andamento.', 'error'); return; }
+    createdWorkoutRef.current = null;
     clearActiveSession();
     setFinishModal(false);
     toast('Treino registrado! 💪', 'success');
@@ -150,7 +246,7 @@ export default function SessionPage() {
     );
   }
 
-  const inSessionNames = new Set(session.exercises.map((e) => e.name));
+  const inSessionNames = new Set(session.exercises.map((e) => normName(e.name)));
 
   return (
     <div>
@@ -174,19 +270,25 @@ export default function SessionPage() {
                 <div className="planned">{ex.muscleGroup}{ex.plannedSummary ? ' · planejado ' + ex.plannedSummary : ''}</div>
               </div>
               <div className="row" style={{ gap: 8 }}>
+                {ex.sets.some((s) => (s.weightPlaceholder !== '' && s.weightPlaceholder != null) || (s.repsPlaceholder !== '' && s.repsPlaceholder != null)) && (
+                  <button className="btn btn-sm" title="Preencher tudo com os valores da última vez" onClick={() => fillAllSetsFromPlaceholder(ei)}>↺ usar anteriores</button>
+                )}
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, textTransform: 'none', fontSize: 12 }}>
                   <input type="checkbox" style={{ width: 'auto' }} checked={ex.completed} onChange={(e) => toggleDone(ei, e.target.checked)} /> feito
                 </label>
                 <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}>🗑️</button>
               </div>
             </div>
-            <div className="set-row"><span>#</span><span>Peso (kg)</span><span>Reps</span><span>Obs.</span></div>
+            <div className="set-row" style={{ gridTemplateColumns: '28px 1fr 1fr 1fr 30px' }}><span>#</span><span>Peso (kg)</span><span>Reps</span><span>Obs.</span><span></span></div>
             {ex.sets.map((set, si) => (
-              <div className="set-row" key={si}>
+              <div className="set-row" key={si} style={{ gridTemplateColumns: '28px 1fr 1fr 1fr 30px' }}>
                 <span>{set.setNumber}</span>
-                <input type="number" step="0.5" value={set.weight} onChange={(e) => updateSet(ei, si, 'weight', e.target.value)} />
-                <input type="number" value={set.reps} onChange={(e) => updateSet(ei, si, 'reps', e.target.value)} />
+                <input type="number" step="0.5" value={set.weight} placeholder={set.weightPlaceholder !== '' && set.weightPlaceholder != null ? String(set.weightPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'weight', e.target.value)} />
+                <input type="number" value={set.reps} placeholder={set.repsPlaceholder !== '' && set.repsPlaceholder != null ? String(set.repsPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'reps', e.target.value)} />
                 <input type="text" value={set.notes} onChange={(e) => updateSet(ei, si, 'notes', e.target.value)} />
+                {((set.weightPlaceholder !== '' && set.weightPlaceholder != null) || (set.repsPlaceholder !== '' && set.repsPlaceholder != null)) ? (
+                  <button className="btn btn-sm" title="Usar valor da última vez" onClick={() => fillSetFromPlaceholder(ei, si)}>↺</button>
+                ) : <span></span>}
               </div>
             ))}
             <div className="row" style={{ marginTop: 8 }}>
@@ -203,10 +305,10 @@ export default function SessionPage() {
           <p className="faint">Escolha um exercício de outra ficha ou crie um avulso, só para este treino.</p>
           <div className="grid" style={{ gap: 8, maxHeight: 280, overflowY: 'auto', marginBottom: 14 }}>
             {library.length ? library.map((e) => {
-              const already = inSessionNames.has(e.name);
+              const already = inSessionNames.has(normName(e.name));
               return (
-                <div key={e.id} className="list-item" style={{ cursor: already ? 'default' : 'pointer', opacity: already ? 0.45 : 1 }} onClick={() => !already && addLibraryExercise(e)}>
-                  <div className="main"><h3>{e.name}</h3><div className="faint">{e.muscleGroup}</div></div>
+                <div key={e.key || e.id} className="list-item" style={{ cursor: already ? 'default' : 'pointer', opacity: already ? 0.45 : 1 }} onClick={() => !already && addLibraryExercise(e)}>
+                  <div className="main"><h3>{e.name}</h3><div className="faint">{e.muscleGroup}{e.fromHistory ? ' · avulso de treino anterior' : ''}</div></div>
                   {already ? <span className="tag">já na sessão</span> : <span>➕</span>}
                 </div>
               );
@@ -246,6 +348,17 @@ export default function SessionPage() {
             </select>
           </div>
           <div className="field"><label>Observações gerais</label><textarea value={finishForm.notes} onChange={(e) => setFinishForm({ ...finishForm, notes: e.target.value })} /></div>
+          {!session.workoutId && session.exercises.length > 0 && (
+            <div className="field">
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, textTransform: 'none', fontSize: 14 }}>
+                <input type="checkbox" style={{ width: 'auto' }} checked={finishForm.saveAsWorkout} onChange={(e) => setFinishForm({ ...finishForm, saveAsWorkout: e.target.checked })} />
+                Salvar este treino como ficha nova
+              </label>
+              {finishForm.saveAsWorkout && (
+                <input style={{ marginTop: 8 }} value={finishForm.workoutName} onChange={(e) => setFinishForm({ ...finishForm, workoutName: e.target.value })} placeholder="Nome da ficha (ex: Treino A – Peito)" />
+              )}
+            </div>
+          )}
           <button className="btn btn-primary btn-block" disabled={saving} onClick={finalize}>{saving ? 'Salvando...' : 'Salvar sessão'}</button>
         </Modal>
       )}

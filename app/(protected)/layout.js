@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Toaster from '@/components/Toaster';
+import { loadActiveSession, fmtDuration } from '@/lib/utils';
 
 const TABS = [
   { id: 'dashboard', href: '/dashboard', label: 'Início', icon: '🏠' },
@@ -17,6 +18,8 @@ export default function ProtectedLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const [theme, setTheme] = useState('dark');
+  const [activeSession, setActiveSession] = useState(null);
+  const [elapsed, setElapsed] = useState(0);
   const supabase = createClient();
 
   useEffect(() => {
@@ -24,6 +27,20 @@ export default function ProtectedLayout({ children }) {
     setTheme(saved);
     document.documentElement.setAttribute('data-theme', saved);
   }, []);
+
+  // Reconfere se há treino em andamento a cada troca de rota, para o aviso
+  // sumir ao finalizar o treino e aparecer ao reabrir o navegador.
+  useEffect(() => {
+    setActiveSession(loadActiveSession());
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!activeSession) return;
+    const tick = () => setElapsed((Date.now() - new Date(activeSession.startTime).getTime()) / 1000);
+    tick();
+    const handle = setInterval(tick, 1000);
+    return () => clearInterval(handle);
+  }, [activeSession?.startTime]);
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -39,6 +56,7 @@ export default function ProtectedLayout({ children }) {
   }
 
   const activeId = TABS.find((t) => pathname.startsWith(t.href))?.id || (pathname.startsWith('/session') ? 'dashboard' : '');
+  const showBanner = activeSession && !pathname.startsWith('/session');
 
   return (
     <div id="app">
@@ -64,6 +82,19 @@ export default function ProtectedLayout({ children }) {
           🚪
         </button>
       </header>
+
+      {showBanner && (
+        <div
+          onClick={() => router.push('/session')}
+          style={{
+            cursor: 'pointer', background: 'var(--accent)', color: 'var(--accent-ink)',
+            padding: '8px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            gap: 8, fontSize: 13, fontWeight: 700, textAlign: 'center',
+          }}
+        >
+          🏋️ Treino em andamento · {activeSession.workoutName} · {fmtDuration(elapsed)} — toque para continuar
+        </div>
+      )}
 
       <main>{children}</main>
 
