@@ -1,13 +1,20 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
 import { CATEGORIES, MUSCLE_GROUPS, plannedSummary, uid } from '@/lib/utils';
+import { sanitizeForShare, shareUrl, extractCode } from '@/lib/share';
 
 export default function WorkoutsPage() {
   const supabase = createClient();
+  const router = useRouter();
+  // compartilhar: { workout, code, link } | receber: { value }
+  const [share, setShare] = useState(null);
+  const [receive, setReceive] = useState(null);
+  const [shareBusy, setShareBusy] = useState(false);
   const [workouts, setWorkouts] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -51,6 +58,53 @@ export default function WorkoutsPage() {
     if (error) { toast('Erro ao duplicar.', 'error'); return; }
     toast('Treino duplicado.');
     load();
+  }
+
+  async function openShare(w) {
+    setShareBusy(true);
+    // uma ficha tem um link só: compartilhar de novo atualiza a cópia com a versão atual
+    const snapshot = {
+      workout_id: w.id,
+      name: w.name,
+      category: w.category,
+      description: w.description || '',
+      exercises: sanitizeForShare(w.exercises),
+      updated_at: new Date().toISOString(),
+    };
+    const { data, error } = await supabase.from('shared_workouts').upsert(snapshot, { onConflict: 'workout_id' }).select('code').single();
+    setShareBusy(false);
+    if (error || !data) { toast('Erro ao gerar o link: ' + (error?.message || 'tente de novo.'), 'error'); return; }
+    setShare({ workout: w, code: data.code, link: shareUrl(data.code) });
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(share.link);
+      toast('Link copiado.', 'success');
+    } catch {
+      toast('Não consegui copiar sozinho. Selecione o link e copie.', 'error');
+    }
+  }
+
+  async function nativeShare() {
+    try {
+      await navigator.share({ title: share.workout.name, text: 'Ficha de treino no Ferro & Ficha', url: share.link });
+    } catch { /* pessoa cancelou */ }
+  }
+
+  async function stopSharing() {
+    if (!confirm('Parar de compartilhar? O link atual deixa de funcionar. Quem já adicionou a ficha continua com a cópia dela.')) return;
+    const { error } = await supabase.from('shared_workouts').delete().eq('code', share.code);
+    if (error) { toast('Erro ao desativar o link: ' + error.message, 'error'); return; }
+    setShare(null);
+    toast('Link desativado.');
+  }
+
+  function goReceive() {
+    const code = extractCode(receive?.value);
+    if (!code) { toast('Cole o link ou o código da ficha.', 'error'); return; }
+    setReceive(null);
+    router.push('/compartilhado?c=' + encodeURIComponent(code));
   }
 
   async function remove(id) {
@@ -130,7 +184,13 @@ export default function WorkoutsPage() {
 
   return (
     <div>
-      <div className="section-title"><h2>Treinos</h2><button className="btn btn-primary" onClick={openNew}>+ Novo treino</button></div>
+      <div className="section-title">
+        <h2>Treinos</h2>
+        <div className="row" style={{ display: 'flex', gap: 8 }}>
+          <button className="btn" onClick={() => setReceive({ value: '' })}><Icon name="download" /> Receber ficha</button>
+          <button className="btn btn-primary" onClick={openNew}>+ Novo treino</button>
+        </div>
+      </div>
 
       {loading ? (
         <div className="empty">Carregando...</div>
@@ -146,6 +206,7 @@ export default function WorkoutsPage() {
               </div>
               <div className="actions">
                 <button className="btn btn-sm" onClick={() => openEdit(w)} title="Editar"><Icon name="edit" /></button>
+                <button className="btn btn-sm" disabled={shareBusy} onClick={() => openShare(w)} title="Compartilhar"><Icon name="share" /></button>
                 <button className="btn btn-sm" onClick={() => duplicate(w)} title="Duplicar"><Icon name="copy" /></button>
                 <button className="btn btn-sm btn-danger" onClick={() => remove(w.id)} title="Excluir"><Icon name="trash" /></button>
               </div>
@@ -229,6 +290,28 @@ export default function WorkoutsPage() {
           <button className="btn btn-sm" style={{ margin: '6px 0 12px' }} onClick={addDraftSet}>+ Adicionar série</button>
           <div className="field"><label>Observações</label><textarea value={exDraft.notes} onChange={(e) => setExDraft({ ...exDraft, notes: e.target.value })} /></div>
           <button className="btn btn-primary btn-block" onClick={saveExercise}>Salvar exercício</button>
+        </Modal>
+      )}
+
+      {share && (
+        <Modal onClose={() => setShare(null)}>
+          <div className="modal-head"><h2>Compartilhar ficha</h2><button className="icon-btn" onClick={() => setShare(null)} aria-label="Fechar"><Icon name="x" /></button></div>
+          <p className="faint">Quem abrir o link vê <strong>{share.workout.name}</strong> com os exercícios e as séries. Não vai histórico nem cargas, e a pessoa escolhe se adiciona.</p>
+          <div className="field"><label>Link</label><input readOnly value={share.link} onFocus={(e) => e.target.select()} /></div>
+          <div className="grid" style={{ gap: 8 }}>
+            <button className="btn btn-primary btn-block" onClick={copyLink}>Copiar link</button>
+            {typeof navigator !== 'undefined' && navigator.share && <button className="btn btn-block" onClick={nativeShare}>Enviar por outro app</button>}
+            <button className="btn btn-danger btn-block" onClick={stopSharing}>Parar de compartilhar</button>
+          </div>
+        </Modal>
+      )}
+
+      {receive && (
+        <Modal onClose={() => setReceive(null)}>
+          <div className="modal-head"><h2>Receber ficha</h2><button className="icon-btn" onClick={() => setReceive(null)} aria-label="Fechar"><Icon name="x" /></button></div>
+          <p className="faint">Cole o link que seu amigo enviou (ou só o código). Você vê a ficha antes de adicionar.</p>
+          <div className="field"><label>Link ou código</label><input value={receive.value} onChange={(e) => setReceive({ value: e.target.value })} placeholder="https://.../compartilhado?c=..." autoFocus /></div>
+          <button className="btn btn-primary btn-block" onClick={goReceive}>Ver ficha</button>
         </Modal>
       )}
     </div>

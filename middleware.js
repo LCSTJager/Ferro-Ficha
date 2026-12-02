@@ -33,6 +33,11 @@ export async function middleware(request) {
   if (!user && !isLoginRoute) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
+    // lembra para onde a pessoa queria ir (ex.: um link de ficha compartilhada)
+    url.search = '';
+    if (path !== '/' && path !== '/dashboard') {
+      url.searchParams.set('next', path + request.nextUrl.search);
+    }
     return NextResponse.redirect(url);
   }
   if (user && isLoginRoute) {
