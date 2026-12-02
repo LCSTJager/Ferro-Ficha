@@ -216,3 +216,14 @@ nav.tabs button:hover{color:var(--text);}
 .hero-start .plate{color:var(--accent-ink);}
 .bottom-nav button .bn-icon{display:flex;}
 .tag .ic{vertical-align:-0.12em;margin-right:2px;}
+
+/* confirmação dentro do app */
+.confirm-backdrop{align-items:center;padding:16px;z-index:150;}
+.confirm-box{max-width:400px;border-radius:20px;text-align:center;padding:24px 20px 20px;}
+.confirm-box h2{margin:10px 0 6px;font-size:26px;}
+.confirm-box p{margin:0 0 18px;color:var(--text-dim);font-size:14px;line-height:1.5;}
+.confirm-icon{width:46px;height:46px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--accent);}
+.confirm-icon.danger{background:rgba(226,87,76,.14);color:var(--danger);}
+.confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btn-danger-solid{background:var(--danger);border-color:var(--danger);color:#fff;}
+.btn-danger-solid:not(:disabled):hover{box-shadow:0 6px 18px rgba(226,87,76,.35);border-color:var(--danger);}

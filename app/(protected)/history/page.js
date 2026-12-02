@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 import { fmtDate, fmtDateTime, fmtDuration, calcSessionVolume } from '@/lib/utils';
 
 export default function HistoryPage() {
@@ -31,7 +32,7 @@ export default function HistoryPage() {
   }
 
   async function remove(id) {
-    if (!confirm('Excluir esta sessão do histórico? Essa ação não pode ser desfeita.')) return;
+    if (!(await confirmDialog({ title: 'Excluir sessão?', message: 'Ela sai do histórico e das estatísticas. Essa ação não pode ser desfeita.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('sessions').delete().eq('id', id);
     if (error) { toast('Erro ao excluir.', 'error'); return; }
     setDetail(null);

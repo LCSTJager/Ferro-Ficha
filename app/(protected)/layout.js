@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Toaster from '@/components/Toaster';
+import ConfirmHost from '@/components/ConfirmHost';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
 
 const TABS = [
@@ -109,6 +110,7 @@ export default function ProtectedLayout({ children }) {
         ))}
       </nav>
       <Toaster />
+      <ConfirmHost />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 import {
   fmtDuration, loadActiveSession, saveActiveSession, clearActiveSession,
   calcSessionVolume, plannedSummary, uid, MUSCLE_GROUPS,
@@ -126,8 +127,8 @@ export default function SessionPage() {
     next.exercises[ei].completed = val;
     persist(next);
   }
-  function removeExerciseFromSession(ei) {
-    if (!confirm(`Remover "${session.exercises[ei].name}" desta sessão? As séries já registradas dele se perdem.`)) return;
+  async function removeExerciseFromSession(ei) {
+    if (!(await confirmDialog({ title: 'Remover exercício?', message: `"${session.exercises[ei].name}" sai desta sessão e as séries já registradas dele se perdem.`, confirmLabel: 'Remover' }))) return;
     const next = structuredClone(session);
     next.exercises.splice(ei, 1);
     persist(next);

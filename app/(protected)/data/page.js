@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 import { normalizeImportedWorkouts } from '@/lib/utils';
 
 export default function DataPage() {
@@ -60,7 +61,7 @@ export default function DataPage() {
       }));
 
       if (mode === 'replace') {
-        if (!confirm('Isso vai apagar TODOS os seus dados atuais no Supabase e substituir pelo backup. Confirma?')) {
+        if (!(await confirmDialog({ title: 'Substituir todos os dados?', message: 'Isso apaga TODAS as suas fichas, academias e sessões atuais e coloca o backup no lugar.', confirmLabel: 'Substituir tudo', typeToConfirm: 'SUBSTITUIR' }))) {
           setBusy(false);
           return;
         }

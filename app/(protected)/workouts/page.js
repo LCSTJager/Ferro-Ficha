@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 import { CATEGORIES, MUSCLE_GROUPS, plannedSummary, uid } from '@/lib/utils';
 import { sanitizeForShare, shareUrl, extractCode } from '@/lib/share';
 
@@ -93,7 +94,7 @@ export default function WorkoutsPage() {
   }
 
   async function stopSharing() {
-    if (!confirm('Parar de compartilhar? O link atual deixa de funcionar. Quem já adicionou a ficha continua com a cópia dela.')) return;
+    if (!(await confirmDialog({ title: 'Parar de compartilhar?', message: 'O link atual deixa de funcionar. Quem já adicionou a ficha continua com a cópia dela.', confirmLabel: 'Desativar link' }))) return;
     const { error } = await supabase.from('shared_workouts').delete().eq('code', share.code);
     if (error) { toast('Erro ao desativar o link: ' + error.message, 'error'); return; }
     setShare(null);
@@ -108,7 +109,7 @@ export default function WorkoutsPage() {
   }
 
   async function remove(id) {
-    if (!confirm('Excluir este treino? Sessões já registradas no histórico não serão apagadas.')) return;
+    if (!(await confirmDialog({ title: 'Excluir treino?', message: 'Sessões já registradas no histórico não são apagadas.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('workouts').delete().eq('id', id);
     if (error) { toast('Erro ao excluir.', 'error'); return; }
     toast('Treino excluído.');
