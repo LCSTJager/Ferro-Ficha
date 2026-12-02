@@ -9,6 +9,13 @@ export const metadata = {
   },
 };
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover', // libera o uso de env(safe-area-inset-*) no iPhone
+  themeColor: '#14161A',
+};
+
 const themeInitScript = `
 (function(){
   try{
