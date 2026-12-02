@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
@@ -52,15 +53,15 @@ export default function GymsPage() {
       {loading ? (
         <div className="empty">Carregando...</div>
       ) : !gyms.length ? (
-        <div className="empty"><div className="big">🏢</div>Nenhuma academia cadastrada.</div>
+        <div className="empty"><div className="big"><Icon name="building" size={38} /></div>Nenhuma academia cadastrada.</div>
       ) : (
         <div className="grid" style={{ gap: 10 }}>
           {gyms.map((g) => (
             <div key={g.id} className="list-item">
               <div className="main"><h3>{g.name}</h3><div className="faint">{g.city || ''} {g.notes ? '· ' + g.notes : ''}</div></div>
               <div className="actions">
-                <button className="btn btn-sm" onClick={() => openEdit(g)}>✏️</button>
-                <button className="btn btn-sm btn-danger" onClick={() => remove(g.id)}>🗑️</button>
+                <button className="btn btn-sm" onClick={() => openEdit(g)} title="Editar"><Icon name="edit" /></button>
+                <button className="btn btn-sm btn-danger" onClick={() => remove(g.id)} title="Excluir"><Icon name="trash" /></button>
               </div>
             </div>
           ))}
@@ -69,7 +70,7 @@ export default function GymsPage() {
 
       {modal && (
         <Modal onClose={() => setModal(null)}>
-          <div className="modal-head"><h2>{modal.id ? 'Editar academia' : 'Nova academia'}</h2><button className="icon-btn" onClick={() => setModal(null)}>✕</button></div>
+          <div className="modal-head"><h2>{modal.id ? 'Editar academia' : 'Nova academia'}</h2><button className="icon-btn" onClick={() => setModal(null)} aria-label="Fechar"><Icon name="x" /></button></div>
           <div className="field"><label>Nome</label><input value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} /></div>
           <div className="field"><label>Cidade (opcional)</label><input value={modal.city || ''} onChange={(e) => setModal({ ...modal, city: e.target.value })} /></div>
           <div className="field"><label>Observações (opcional)</label><textarea value={modal.notes || ''} onChange={(e) => setModal({ ...modal, notes: e.target.value })} /></div>

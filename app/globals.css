@@ -209,3 +209,10 @@ nav.tabs button:hover{color:var(--text);}
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
 }
 .ff-banner{animation:ff-pulse 2.4s ease-in-out infinite;}
+
+/* ícones SVG */
+.ic{display:inline-block;vertical-align:-0.18em;flex-shrink:0;}
+.empty .big{display:flex;justify-content:center;color:var(--text-faint);}
+.hero-start .plate{color:var(--accent-ink);}
+.bottom-nav button .bn-icon{display:flex;}
+.tag .ic{vertical-align:-0.12em;margin-right:2px;}

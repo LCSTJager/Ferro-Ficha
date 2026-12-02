@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
@@ -231,7 +232,7 @@ export default function SessionPage() {
     createdWorkoutRef.current = null;
     clearActiveSession();
     setFinishModal(false);
-    toast('Treino registrado! 💪', 'success');
+    toast('Treino registrado!', 'success');
     router.push('/dashboard');
   }
 
@@ -240,7 +241,7 @@ export default function SessionPage() {
   if (!session) {
     return (
       <div className="empty">
-        <div className="big">🏋️</div>Nenhum treino em andamento.
+        <div className="big"><Icon name="dumbbell" size={38} /></div>Nenhum treino em andamento.
         <div style={{ marginTop: 14 }}><button className="btn btn-primary" onClick={() => router.push('/dashboard')}>Voltar ao início</button></div>
       </div>
     );
@@ -260,7 +261,7 @@ export default function SessionPage() {
       </div>
 
       {!session.exercises.length ? (
-        <div className="empty"><div className="big">🆓</div>Nenhum exercício ainda. Use "+ Adicionar exercício" acima.</div>
+        <div className="empty"><div className="big"><Icon name="dumbbell" size={38} /></div>Nenhum exercício ainda. Use "+ Adicionar exercício" acima.</div>
       ) : (
         session.exercises.map((ex, ei) => (
           <div className={'ex-card' + (ex.completed ? ' done' : '')} key={ei}>
@@ -271,12 +272,12 @@ export default function SessionPage() {
               </div>
               <div className="row" style={{ gap: 8 }}>
                 {ex.sets.some((s) => (s.weightPlaceholder !== '' && s.weightPlaceholder != null) || (s.repsPlaceholder !== '' && s.repsPlaceholder != null)) && (
-                  <button className="btn btn-sm" title="Preencher tudo com os valores da última vez" onClick={() => fillAllSetsFromPlaceholder(ei)}>↺ usar anteriores</button>
+                  <button className="btn btn-sm" title="Preencher tudo com os valores da última vez" onClick={() => fillAllSetsFromPlaceholder(ei)}>Usar anteriores</button>
                 )}
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, textTransform: 'none', fontSize: 12 }}>
                   <input type="checkbox" style={{ width: 'auto' }} checked={ex.completed} onChange={(e) => toggleDone(ei, e.target.checked)} /> feito
                 </label>
-                <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}>🗑️</button>
+                <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}><Icon name="trash" /></button>
               </div>
             </div>
             <div className="set-row" style={{ gridTemplateColumns: '28px 1fr 1fr 1fr 30px' }}><span>#</span><span>Peso (kg)</span><span>Reps</span><span>Obs.</span><span></span></div>
@@ -287,13 +288,13 @@ export default function SessionPage() {
                 <input type="number" value={set.reps} placeholder={set.repsPlaceholder !== '' && set.repsPlaceholder != null ? String(set.repsPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'reps', e.target.value)} />
                 <input type="text" value={set.notes} onChange={(e) => updateSet(ei, si, 'notes', e.target.value)} />
                 {((set.weightPlaceholder !== '' && set.weightPlaceholder != null) || (set.repsPlaceholder !== '' && set.repsPlaceholder != null)) ? (
-                  <button className="btn btn-sm" title="Usar valor da última vez" onClick={() => fillSetFromPlaceholder(ei, si)}>↺</button>
+                  <button className="btn btn-sm" title="Usar valor da última vez" onClick={() => fillSetFromPlaceholder(ei, si)}><Icon name="undo" size={14} /></button>
                 ) : <span></span>}
               </div>
             ))}
             <div className="row" style={{ marginTop: 8 }}>
               <button className="btn btn-sm" onClick={() => addSet(ei)}>+ Série</button>
-              {ex.sets.length > 1 && <button className="btn btn-sm btn-ghost" onClick={() => removeSet(ei)}>− Série</button>}
+              {ex.sets.length > 1 && <button className="btn btn-sm btn-ghost" onClick={() => removeSet(ei)}>- Série</button>}
             </div>
           </div>
         ))
@@ -301,7 +302,7 @@ export default function SessionPage() {
 
       {addModal && (
         <Modal onClose={() => setAddModal(false)}>
-          <div className="modal-head"><h2>Adicionar exercício</h2><button className="icon-btn" onClick={() => setAddModal(false)}>✕</button></div>
+          <div className="modal-head"><h2>Adicionar exercício</h2><button className="icon-btn" onClick={() => setAddModal(false)} aria-label="Fechar"><Icon name="x" /></button></div>
           <p className="faint">Escolha um exercício de outra ficha ou crie um avulso, só para este treino.</p>
           <div className="grid" style={{ gap: 8, maxHeight: 280, overflowY: 'auto', marginBottom: 14 }}>
             {library.length ? library.map((e) => {
@@ -309,7 +310,7 @@ export default function SessionPage() {
               return (
                 <div key={e.key || e.id} className="list-item" style={{ cursor: already ? 'default' : 'pointer', opacity: already ? 0.45 : 1 }} onClick={() => !already && addLibraryExercise(e)}>
                   <div className="main"><h3>{e.name}</h3><div className="faint">{e.muscleGroup}{e.fromHistory ? ' · avulso de treino anterior' : ''}</div></div>
-                  {already ? <span className="tag">já na sessão</span> : <span>➕</span>}
+                  {already ? <span className="tag">já na sessão</span> : <Icon name="plus" size={16} />}
                 </div>
               );
             }) : <div className="faint">Nenhum exercício cadastrado em fichas ainda.</div>}
@@ -332,7 +333,7 @@ export default function SessionPage() {
 
       {finishModal && (
         <Modal onClose={() => setFinishModal(false)}>
-          <div className="modal-head"><h2>Finalizar treino</h2><button className="icon-btn" onClick={() => setFinishModal(false)}>✕</button></div>
+          <div className="modal-head"><h2>Finalizar treino</h2><button className="icon-btn" onClick={() => setFinishModal(false)} aria-label="Fechar"><Icon name="x" /></button></div>
           <div className="field"><label>Nota geral da sessão (1–10)</label><input type="number" min="1" max="10" value={finishForm.rating} onChange={(e) => setFinishForm({ ...finishForm, rating: e.target.value })} /></div>
           <div className="field">
             <label>Nível de energia (1–10)</label>

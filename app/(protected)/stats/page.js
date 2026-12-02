@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import ChartCanvas from '@/components/ChartCanvas';
 import { drawBarChart, drawLineChart } from '@/lib/charts';
@@ -76,7 +77,7 @@ export default function StatsPage() {
     return (
       <div>
         <div className="section-title"><h2>Estatísticas</h2></div>
-        <div className="empty"><div className="big">📈</div>Registre alguns treinos para ver suas estatísticas.</div>
+        <div className="empty"><div className="big"><Icon name="chart" size={38} /></div>Registre alguns treinos para ver suas estatísticas.</div>
       </div>
     );
   }

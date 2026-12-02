@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
@@ -134,7 +135,7 @@ export default function WorkoutsPage() {
       {loading ? (
         <div className="empty">Carregando...</div>
       ) : !workouts.length ? (
-        <div className="empty"><div className="big">📋</div>Nenhum treino cadastrado. Crie o primeiro!</div>
+        <div className="empty"><div className="big"><Icon name="clipboard" size={38} /></div>Nenhum treino cadastrado. Crie o primeiro!</div>
       ) : (
         <div className="grid" style={{ gap: 10 }}>
           {workouts.map((w) => (
@@ -144,9 +145,9 @@ export default function WorkoutsPage() {
                 <div className="faint">{w.category} · {(w.exercises || []).length} exercícios {w.description ? '· ' + w.description : ''}</div>
               </div>
               <div className="actions">
-                <button className="btn btn-sm" onClick={() => openEdit(w)} title="Editar">✏️</button>
-                <button className="btn btn-sm" onClick={() => duplicate(w)} title="Duplicar">📄</button>
-                <button className="btn btn-sm btn-danger" onClick={() => remove(w.id)} title="Excluir">🗑️</button>
+                <button className="btn btn-sm" onClick={() => openEdit(w)} title="Editar"><Icon name="edit" /></button>
+                <button className="btn btn-sm" onClick={() => duplicate(w)} title="Duplicar"><Icon name="copy" /></button>
+                <button className="btn btn-sm btn-danger" onClick={() => remove(w.id)} title="Excluir"><Icon name="trash" /></button>
               </div>
             </div>
           ))}
@@ -155,7 +156,7 @@ export default function WorkoutsPage() {
 
       {draft && !exDraft && (
         <Modal onClose={() => setDraft(null)}>
-          <div className="modal-head"><h2>{draft.id ? 'Editar treino' : 'Novo treino'}</h2><button className="icon-btn" onClick={() => setDraft(null)}>✕</button></div>
+          <div className="modal-head"><h2>{draft.id ? 'Editar treino' : 'Novo treino'}</h2><button className="icon-btn" onClick={() => setDraft(null)} aria-label="Fechar"><Icon name="x" /></button></div>
           <div className="field"><label>Nome do treino</label><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex: Push Day A" /></div>
           <div className="grid grid-2">
             <div className="field">
@@ -187,14 +188,14 @@ export default function WorkoutsPage() {
                   </div>
                   <div className="row">
                     <div className="reorder-btns">
-                      <button className="btn btn-sm" disabled={i === 0} onClick={() => moveExercise(i, -1)}>▲</button>
-                      <button className="btn btn-sm" disabled={i === draft.exercises.length - 1} onClick={() => moveExercise(i, 1)}>▼</button>
+                      <button className="btn btn-sm" disabled={i === 0} onClick={() => moveExercise(i, -1)} title="Subir"><Icon name="up" /></button>
+                      <button className="btn btn-sm" disabled={i === draft.exercises.length - 1} onClick={() => moveExercise(i, 1)} title="Descer"><Icon name="down" /></button>
                     </div>
-                    <button className="btn btn-sm" onClick={() => openEditExercise(i)}>✏️</button>
-                    <button className="btn btn-sm btn-danger" onClick={() => removeExercise(i)}>🗑️</button>
+                    <button className="btn btn-sm" onClick={() => openEditExercise(i)} title="Editar"><Icon name="edit" /></button>
+                    <button className="btn btn-sm btn-danger" onClick={() => removeExercise(i)} title="Remover"><Icon name="trash" /></button>
                   </div>
                 </div>
-                {ex.notes ? <div className="meta">📝 {ex.notes}</div> : null}
+                {ex.notes ? <div className="meta">{ex.notes}</div> : null}
               </div>
             ))
           )}
@@ -205,7 +206,7 @@ export default function WorkoutsPage() {
 
       {draft && exDraft && (
         <Modal onClose={() => setExDraft(null)}>
-          <div className="modal-head"><h2>{exDraft.index != null ? 'Editar exercício' : 'Novo exercício'}</h2><button className="icon-btn" onClick={() => setExDraft(null)}>✕</button></div>
+          <div className="modal-head"><h2>{exDraft.index != null ? 'Editar exercício' : 'Novo exercício'}</h2><button className="icon-btn" onClick={() => setExDraft(null)} aria-label="Fechar"><Icon name="x" /></button></div>
           <div className="field"><label>Nome</label><input value={exDraft.name} onChange={(e) => setExDraft({ ...exDraft, name: e.target.value })} placeholder="Ex: Supino reto" /></div>
           <div className="field">
             <label>Grupo muscular</label>
@@ -222,7 +223,7 @@ export default function WorkoutsPage() {
               <span>{i + 1}</span>
               <input type="number" min="1" value={s.reps} onChange={(e) => updateDraftSet(i, 'reps', e.target.value)} />
               <input type="number" step="0.5" value={s.weight} onChange={(e) => updateDraftSet(i, 'weight', e.target.value)} />
-              <button className="btn btn-sm btn-danger" disabled={exDraft.sets.length <= 1} onClick={() => removeDraftSet(i)}>✕</button>
+              <button className="btn btn-sm btn-danger" disabled={exDraft.sets.length <= 1} onClick={() => removeDraftSet(i)} title="Remover série"><Icon name="x" /></button>
             </div>
           ))}
           <button className="btn btn-sm" style={{ margin: '6px 0 12px' }} onClick={addDraftSet}>+ Adicionar série</button>
