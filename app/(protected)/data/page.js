@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
@@ -122,7 +123,7 @@ export default function DataPage() {
       <div className="card" style={{ marginBottom: 14 }}>
         <h3 style={{ marginTop: 0, fontSize: 16, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Importar do app antigo (ou de outro backup)</h3>
         <p className="faint" style={{ marginBottom: 10 }}>
-          Use o arquivo JSON exportado pela versão local do Ferro & Ficha (aba Dados → Exportar JSON) para trazer suas fichas, academias e histórico pra cá.
+          Use o arquivo JSON exportado pela versão local do Ferro & Ficha (aba Dados, opção Exportar JSON) para trazer suas fichas, academias e histórico pra cá.
         </p>
         <input type="file" accept="application/json" onChange={handleFile} />
       </div>
@@ -135,7 +136,7 @@ export default function DataPage() {
 
       {pending && (
         <Modal onClose={() => !busy && setPending(null)}>
-          <div className="modal-head"><h2>Importar backup</h2><button className="icon-btn" onClick={() => !busy && setPending(null)}>✕</button></div>
+          <div className="modal-head"><h2>Importar backup</h2><button className="icon-btn" onClick={() => !busy && setPending(null)} aria-label="Fechar"><Icon name="x" /></button></div>
           <p className="faint">Encontrado: {pending.workouts.length} treinos, {pending.gyms.length} academias, {pending.sessions.length} sessões.</p>
           <p>Como deseja aplicar este backup?</p>
           <div className="grid" style={{ gap: 8 }}>

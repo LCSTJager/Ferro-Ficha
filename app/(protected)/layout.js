@@ -1,17 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Toaster from '@/components/Toaster';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
 
 const TABS = [
-  { id: 'dashboard', href: '/dashboard', label: 'Início', icon: '🏠' },
-  { id: 'workouts', href: '/workouts', label: 'Treinos', icon: '📋' },
-  { id: 'gyms', href: '/gyms', label: 'Academias', icon: '🏢' },
-  { id: 'history', href: '/history', label: 'Histórico', icon: '🕓' },
-  { id: 'stats', href: '/stats', label: 'Estatísticas', icon: '📈' },
-  { id: 'data', href: '/data', label: 'Dados', icon: '💾' },
+  { id: 'dashboard', href: '/dashboard', label: 'Início', icon: 'home' },
+  { id: 'workouts', href: '/workouts', label: 'Treinos', icon: 'clipboard' },
+  { id: 'gyms', href: '/gyms', label: 'Academias', icon: 'building' },
+  { id: 'history', href: '/history', label: 'Histórico', icon: 'clock' },
+  { id: 'stats', href: '/stats', label: 'Estatísticas', icon: 'chart' },
+  { id: 'data', href: '/data', label: 'Dados', icon: 'database' },
 ];
 
 export default function ProtectedLayout({ children }) {
@@ -76,10 +77,10 @@ export default function ProtectedLayout({ children }) {
           ))}
         </nav>
         <button className="icon-btn" title="Alternar tema" onClick={toggleTheme}>
-          {theme === 'dark' ? '🌙' : '☀️'}
+          <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={18} />
         </button>
         <button className="icon-btn" title="Sair" onClick={signOut}>
-          🚪
+          <Icon name="logout" size={18} />
         </button>
       </header>
 
@@ -93,7 +94,7 @@ export default function ProtectedLayout({ children }) {
             gap: 8, fontSize: 13, fontWeight: 700, textAlign: 'center',
           }}
         >
-          🏋️ Treino em andamento · {activeSession.workoutName} · {fmtDuration(elapsed)} — toque para continuar
+          Treino em andamento · {activeSession.workoutName} · {fmtDuration(elapsed)} — toque para continuar
         </div>
       )}
 
@@ -102,7 +103,7 @@ export default function ProtectedLayout({ children }) {
       <nav className="bottom-nav">
         {TABS.map((t) => (
           <button key={t.id} className={activeId === t.id ? 'active' : ''} onClick={() => router.push(t.href)}>
-            <span className="bn-icon">{t.icon}</span>
+            <span className="bn-icon"><Icon name={t.icon} size={20} /></span>
             {t.label}
           </button>
         ))}

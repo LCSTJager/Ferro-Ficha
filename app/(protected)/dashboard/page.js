@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
@@ -124,7 +125,7 @@ export default function DashboardPage() {
   return (
     <div>
       <div className="hero-start" style={{ marginBottom: 18 }}>
-        <div className="plate">🏋️</div>
+        <div className="plate"><Icon name="dumbbell" size={30} /></div>
         <div className="info">
           <h2>Bora treinar?</h2>
           <p>{workouts.length ? 'Escolha uma ficha e comece agora.' : 'Cadastre seu primeiro treino, ou comece um treino livre.'}</p>
@@ -141,16 +142,16 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-3" style={{ marginBottom: 18 }}>
-        <button className="btn btn-block" onClick={() => router.push('/workouts')}>📋 Gerenciar treinos</button>
-        <button className="btn btn-block" onClick={() => router.push('/history')}>🕓 Ver histórico</button>
-        <button className="btn btn-block" onClick={() => router.push('/gyms')}>🏢 Academias</button>
+        <button className="btn btn-block" onClick={() => router.push('/workouts')}>Gerenciar treinos</button>
+        <button className="btn btn-block" onClick={() => router.push('/history')}>Ver histórico</button>
+        <button className="btn btn-block" onClick={() => router.push('/gyms')}>Academias</button>
       </div>
 
       <div className="section-title"><h2>Últimos treinos</h2></div>
       {loading ? (
         <div className="empty">Carregando...</div>
       ) : !recent.length ? (
-        <div className="empty"><div className="big">🗒️</div>Nenhum treino registrado ainda.</div>
+        <div className="empty"><div className="big"><Icon name="clipboard" size={38} /></div>Nenhum treino registrado ainda.</div>
       ) : (
         recent.map((s) => {
           const gym = gyms.find((g) => g.id === s.gym_id);
@@ -160,7 +161,7 @@ export default function DashboardPage() {
                 <h3>{s.workout_name}</h3>
                 <div className="faint">{fmtDate(s.start_time)} · {fmtDuration(s.duration_sec)} {gym ? '· ' + gym.name : ''}</div>
               </div>
-              {s.overall_rating ? <span className="tag">★ {s.overall_rating}</span> : null}
+              {s.overall_rating ? <span className="tag"><Icon name="star" size={11} fill /> {s.overall_rating}</span> : null}
             </div>
           );
         })
@@ -168,26 +169,26 @@ export default function DashboardPage() {
 
       {showStartModal && (
         <Modal onClose={() => setShowStartModal(false)}>
-          <div className="modal-head"><h2>Escolher treino</h2><button className="icon-btn" onClick={() => setShowStartModal(false)}>✕</button></div>
+          <div className="modal-head"><h2>Escolher treino</h2><button className="icon-btn" onClick={() => setShowStartModal(false)} aria-label="Fechar"><Icon name="x" /></button></div>
           <div className="grid" style={{ gap: 10, marginBottom: 14 }}>
             {workouts.length ? (
               workouts.map((w) => (
                 <div key={w.id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => guardedStart(() => startSession(w))}>
                   <div className="main"><h3>{w.name}</h3><div className="faint">{w.category} · {(w.exercises || []).length} exercícios</div></div>
-                  <span>▶️</span>
+                  <Icon name="play" size={16} fill />
                 </div>
               ))
             ) : (
               <div className="faint">Nenhuma ficha cadastrada ainda.</div>
             )}
           </div>
-          <button className="btn btn-block" onClick={() => guardedStart(startEmptySession)}>🆓 Iniciar treino vazio (sem ficha)</button>
+          <button className="btn btn-block" onClick={() => guardedStart(startEmptySession)}>Iniciar treino vazio (sem ficha)</button>
         </Modal>
       )}
 
       {conflict && (
         <Modal onClose={() => setConflict(null)}>
-          <div className="modal-head"><h2>Treino em andamento</h2><button className="icon-btn" onClick={() => setConflict(null)}>✕</button></div>
+          <div className="modal-head"><h2>Treino em andamento</h2><button className="icon-btn" onClick={() => setConflict(null)} aria-label="Fechar"><Icon name="x" /></button></div>
           <p>
             Você já tem um treino rolando: <strong>{conflict.session.workoutName}</strong>, iniciado em {fmtDate(conflict.session.startTime)} com{' '}
             {(conflict.session.exercises || []).length} exercício(s). Iniciar outro apaga o progresso dele.

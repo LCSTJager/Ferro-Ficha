@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
@@ -64,7 +65,7 @@ export default function HistoryPage() {
       {loading ? (
         <div className="empty">Carregando...</div>
       ) : !filtered.length ? (
-        <div className="empty"><div className="big">🕓</div>Nenhuma sessão encontrada.</div>
+        <div className="empty"><div className="big"><Icon name="clock" size={38} /></div>Nenhuma sessão encontrada.</div>
       ) : (
         <div className="grid" style={{ gap: 8 }}>
           {filtered.map((s) => {
@@ -75,7 +76,7 @@ export default function HistoryPage() {
                   <h3>{s.workout_name}</h3>
                   <div className="faint">{fmtDateTime(s.start_time)} · {fmtDuration(s.duration_sec)} {gym ? '· ' + gym.name : ''}</div>
                 </div>
-                {s.overall_rating ? <span className="tag">★ {s.overall_rating}</span> : null}
+                {s.overall_rating ? <span className="tag"><Icon name="star" size={11} fill /> {s.overall_rating}</span> : null}
               </div>
             );
           })}
@@ -84,15 +85,15 @@ export default function HistoryPage() {
 
       {detail && (
         <Modal onClose={() => setDetail(null)}>
-          <div className="modal-head"><h2>{detail.workout_name}</h2><button className="icon-btn" onClick={() => setDetail(null)}>✕</button></div>
+          <div className="modal-head"><h2>{detail.workout_name}</h2><button className="icon-btn" onClick={() => setDetail(null)} aria-label="Fechar"><Icon name="x" /></button></div>
           <div className="faint" style={{ marginBottom: 10 }}>
-            {fmtDateTime(detail.start_time)} → {fmtDateTime(detail.end_time)} · duração {fmtDuration(detail.duration_sec)}<br />
+            {fmtDateTime(detail.start_time)} até {fmtDateTime(detail.end_time)} · duração {fmtDuration(detail.duration_sec)}<br />
             {gyms.find((g) => g.id === detail.gym_id) ? 'Academia: ' + gyms.find((g) => g.id === detail.gym_id).name : ''}<br />
             {detail.overall_rating ? 'Nota: ' + detail.overall_rating + '/10 · ' : ''}{detail.energy_level ? 'Energia: ' + detail.energy_level + '/10' : ''}<br />
             Volume total: <strong>{(detail.total_volume ?? calcSessionVolume(detail.exercises)).toLocaleString('pt-BR')} kg</strong>
           </div>
-          {detail.feeling ? <div className="faint" style={{ marginBottom: 8 }}>😌 {detail.feeling}</div> : null}
-          {detail.notes ? <div className="faint" style={{ marginBottom: 12 }}>📝 {detail.notes}</div> : null}
+          {detail.feeling ? <div className="faint" style={{ marginBottom: 8 }}>{detail.feeling}</div> : null}
+          {detail.notes ? <div className="faint" style={{ marginBottom: 12 }}>{detail.notes}</div> : null}
           {(detail.exercises || []).map((ex, i) => (
             <div className="ex-row" key={i}>
               <strong>{ex.name}</strong> <span className="faint">({ex.muscleGroup})</span>
