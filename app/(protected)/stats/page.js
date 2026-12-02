@@ -4,6 +4,9 @@ import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import ChartCanvas from '@/components/ChartCanvas';
 import { drawBarChart, drawLineChart } from '@/lib/charts';
+import ChartBuilderModal from '@/components/ChartBuilderModal';
+import { toast } from '@/lib/toast';
+import { computeChart, normalizeConfig, describe } from '@/lib/chartBuilder';
 import { lastNMonthKeys, monthKey, monthLabel, getCssVar, fmtDate, calcSessionVolume } from '@/lib/utils';
 
 export default function StatsPage() {
@@ -13,6 +16,10 @@ export default function StatsPage() {
   const [exerciseNames, setExerciseNames] = useState([]);
   const [selectedExercise, setSelectedExercise] = useState('');
   const [themeTick, setThemeTick] = useState(0);
+  const [gyms, setGyms] = useState([]);
+  const [charts, setCharts] = useState([]); // [{ id, config }]
+  const [builder, setBuilder] = useState(null); // null = fechado; { id?, ...config }
+  const [savingChart, setSavingChart] = useState(false);
 
   useEffect(() => {
     load();
@@ -24,7 +31,14 @@ export default function StatsPage() {
 
   async function load() {
     setLoading(true);
-    const { data } = await supabase.from('sessions').select('*').order('start_time', { ascending: true });
+    const [{ data }, { data: g }, { data: c, error: cErr }] = await Promise.all([
+      supabase.from('sessions').select('*').order('start_time', { ascending: true }),
+      supabase.from('gyms').select('id,name'),
+      supabase.from('user_charts').select('id,config').order('created_at', { ascending: true }),
+    ]);
+    if (cErr) toast('Não consegui carregar seus gráficos: ' + cErr.message, 'error');
+    setGyms(g || []);
+    setCharts(c || []);
     const list = data || [];
     setSessions(list);
     const names = [...new Set(list.flatMap((s) => (s.exercises || []).map((e) => e.name)))];
@@ -72,6 +86,30 @@ export default function StatsPage() {
     return { labels: points.map((p) => p.label), values: points.map((p) => p.value) };
   }, [sessions, selectedExercise]);
 
+  const muscles = useMemo(() => [...new Set(sessions.flatMap((s) => (s.exercises || []).map((e) => e.muscleGroup).filter(Boolean)))].sort(), [sessions]);
+
+  async function saveChart(config) {
+    setSavingChart(true);
+    const id = builder?.id;
+    const payload = { config: normalizeConfig(config) };
+    const { data, error } = id
+      ? await supabase.from('user_charts').update(payload).eq('id', id).select('id,config').single()
+      : await supabase.from('user_charts').insert(payload).select('id,config').single();
+    setSavingChart(false);
+    if (error || !data) { toast('Erro ao salvar o gráfico: ' + (error?.message || 'tente de novo.'), 'error'); return; }
+    setCharts((prev) => (id ? prev.map((x) => (x.id === id ? data : x)) : [...prev, data]));
+    setBuilder(null);
+    toast('Gráfico salvo.', 'success');
+  }
+
+  async function removeChart(c) {
+    if (!confirm('Excluir o gráfico "' + normalizeConfig(c.config).title + '"?')) return;
+    const { error } = await supabase.from('user_charts').delete().eq('id', c.id);
+    if (error) { toast('Erro ao excluir: ' + error.message, 'error'); return; }
+    setCharts((prev) => prev.filter((x) => x.id !== c.id));
+    toast('Gráfico excluído.');
+  }
+
   if (loading) return <div className="empty">Carregando...</div>;
   if (!sessions.length) {
     return (
@@ -97,7 +135,7 @@ export default function StatsPage() {
       </div>
       <div className="card chart-card" style={{ marginBottom: 14 }}>
         <h3>Volume total treinado por mês (kg × reps)</h3>
-        <ChartCanvas height={160} deps={[themeTick, JSON.stringify(volumeData)]} draw={(ctx, w, h) => drawLineChart(ctx, w, h, volumeData.labels, volumeData.values, success, faint)} />
+        <ChartCanvas height={160} deps={[themeTick, JSON.stringify(volumeData)]} draw={(ctx, w, h) => drawLineChart(ctx, w, h, volumeData.labels, volumeData.values, success, faint, text)} />
       </div>
       <div className="card chart-card">
         <div className="row between" style={{ marginBottom: 10 }}>
@@ -106,8 +144,56 @@ export default function StatsPage() {
             {exerciseNames.map((n) => <option key={n}>{n}</option>)}
           </select>
         </div>
-        <ChartCanvas height={180} deps={[themeTick, JSON.stringify(loadData)]} draw={(ctx, w, h) => drawLineChart(ctx, w, h, loadData.labels, loadData.values, accent, faint)} />
+        <ChartCanvas height={180} deps={[themeTick, JSON.stringify(loadData)]} draw={(ctx, w, h) => drawLineChart(ctx, w, h, loadData.labels, loadData.values, accent, faint, text)} />
       </div>
+
+      <div className="section-title" style={{ marginTop: 22 }}>
+        <h2>Meus gráficos</h2>
+        <button className="btn btn-primary" onClick={() => setBuilder({})}>+ Novo gráfico</button>
+      </div>
+      {!charts.length ? (
+        <div className="empty">Monte gráficos do seu jeito: escolha o que medir, como separar e o período.</div>
+      ) : (
+        <div className="grid grid-2">
+          {charts.map((c) => {
+            const cfg = normalizeConfig(c.config);
+            const data = computeChart(cfg, sessions, gyms);
+            const color = cfg.color === 'accent' ? accent : cfg.color === 'accent2' ? accent2 : success;
+            return (
+              <div className="card chart-card" key={c.id}>
+                <div className="row between" style={{ marginBottom: 2 }}>
+                  <h3 style={{ margin: 0 }}>{cfg.title}</h3>
+                  <div className="row" style={{ gap: 6 }}>
+                    <button className="btn btn-sm" title="Editar" onClick={() => setBuilder({ id: c.id, ...cfg })}><Icon name="edit" /></button>
+                    <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => removeChart(c)}><Icon name="trash" /></button>
+                  </div>
+                </div>
+                <div className="faint" style={{ fontSize: 12, marginBottom: 8 }}>{describe(cfg)}</div>
+                <ChartCanvas
+                  height={170}
+                  deps={[themeTick, JSON.stringify(data), cfg.type, cfg.color]}
+                  draw={(ctx, w, h) => (cfg.type === 'line'
+                    ? drawLineChart(ctx, w, h, data.labels, data.values, color, faint, text)
+                    : drawBarChart(ctx, w, h, data.labels, data.values, color, faint, text))}
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {builder && (
+        <ChartBuilderModal
+          initial={builder}
+          sessions={sessions}
+          gyms={gyms}
+          muscles={muscles}
+          exercises={exerciseNames}
+          saving={savingChart}
+          onSave={saveChart}
+          onClose={() => setBuilder(null)}
+        />
+      )}
     </div>
   );
 }

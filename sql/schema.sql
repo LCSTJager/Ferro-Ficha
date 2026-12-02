@@ -132,3 +132,21 @@ $$;
 
 revoke all on function get_shared_workout(text) from public, anon;
 grant execute on function get_shared_workout(text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- GRÁFICOS PERSONALIZADOS (criador de gráficos da aba Estatísticas)
+-- config: { title, metric, groupBy, type, period, muscle, exercise, color }
+-- ---------------------------------------------------------------------------
+create table if not exists user_charts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  config jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+alter table user_charts enable row level security;
+
+create policy "charts_select_own" on user_charts for select using (auth.uid() = user_id);
+create policy "charts_insert_own" on user_charts for insert with check (auth.uid() = user_id);
+create policy "charts_update_own" on user_charts for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "charts_delete_own" on user_charts for delete using (auth.uid() = user_id);
