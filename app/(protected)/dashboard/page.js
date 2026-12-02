@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
-import { fmtDate, fmtDuration, saveActiveSession, plannedSummary } from '@/lib/utils';
+import { fmtDate, fmtDuration, saveActiveSession, plannedSummary, loadActiveSession, clearActiveSession } from '@/lib/utils';
+import { fetchExerciseHistory, buildSetsWithPlaceholders, normName } from '@/lib/history';
 
 export default function DashboardPage() {
   const supabase = createClient();
@@ -15,6 +16,8 @@ export default function DashboardPage() {
   const [recent, setRecent] = useState([]);
   const [monthCount, setMonthCount] = useState(0);
   const [showStartModal, setShowStartModal] = useState(false);
+  // treino em andamento encontrado ao tentar iniciar outro, aguardando decisão
+  const [conflict, setConflict] = useState(null); // { session, startFn }
 
   useEffect(() => {
     load();
@@ -46,30 +49,46 @@ export default function DashboardPage() {
     setLoading(false);
   }
 
-  function startSession(workout) {
+  // Se já existe treino em andamento, pergunta antes de sobrescrever.
+  function guardedStart(startFn) {
+    const existing = loadActiveSession();
+    if (existing) {
+      setShowStartModal(false);
+      setConflict({ session: existing, startFn });
+      return;
+    }
+    startFn();
+  }
+
+  async function startSession(workout) {
     try {
       setShowStartModal(false);
       const exercises = workout.exercises || [];
+
+      // Peso/reps de cada exercício vêm da última vez que ele foi realizado,
+      // em qualquer ficha ou treino livre (placeholder, não valor preenchido).
+      let history = new Map();
+      try {
+        history = await fetchExerciseHistory(supabase);
+      } catch (histErr) {
+        console.error('Erro ao buscar histórico de exercícios:', histErr);
+        toast('Não consegui buscar as cargas anteriores; usando as da ficha.', 'error');
+      }
+
       const session = {
         workoutId: workout.id,
         workoutName: workout.name,
         startTime: new Date().toISOString(),
         exercises: exercises.map((e) => {
           const plannedSets = e.plannedSets || [];
+          const lastSets = history.get(normName(e.name))?.sets;
           return {
             exerciseId: e.id,
             name: e.name,
             muscleGroup: e.muscleGroup,
             plannedSummary: plannedSummary(plannedSets),
             completed: false,
-            sets: plannedSets.length
-              ? plannedSets.map((ps, i) => ({
-                  setNumber: i + 1,
-                  weight: ps.weight === '' || ps.weight == null ? '' : ps.weight,
-                  reps: ps.reps,
-                  notes: '',
-                }))
-              : [{ setNumber: 1, weight: '', reps: 10, notes: '' }],
+            sets: buildSetsWithPlaceholders(plannedSets, lastSets),
           };
         }),
       };
@@ -153,7 +172,7 @@ export default function DashboardPage() {
           <div className="grid" style={{ gap: 10, marginBottom: 14 }}>
             {workouts.length ? (
               workouts.map((w) => (
-                <div key={w.id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => startSession(w)}>
+                <div key={w.id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => guardedStart(() => startSession(w))}>
                   <div className="main"><h3>{w.name}</h3><div className="faint">{w.category} · {(w.exercises || []).length} exercícios</div></div>
                   <span>▶️</span>
                 </div>
@@ -162,7 +181,34 @@ export default function DashboardPage() {
               <div className="faint">Nenhuma ficha cadastrada ainda.</div>
             )}
           </div>
-          <button className="btn btn-block" onClick={startEmptySession}>🆓 Iniciar treino vazio (sem ficha)</button>
+          <button className="btn btn-block" onClick={() => guardedStart(startEmptySession)}>🆓 Iniciar treino vazio (sem ficha)</button>
+        </Modal>
+      )}
+
+      {conflict && (
+        <Modal onClose={() => setConflict(null)}>
+          <div className="modal-head"><h2>Treino em andamento</h2><button className="icon-btn" onClick={() => setConflict(null)}>✕</button></div>
+          <p>
+            Você já tem um treino rolando: <strong>{conflict.session.workoutName}</strong>, iniciado em {fmtDate(conflict.session.startTime)} com{' '}
+            {(conflict.session.exercises || []).length} exercício(s). Iniciar outro apaga o progresso dele.
+          </p>
+          <div className="grid" style={{ gap: 8 }}>
+            <button className="btn btn-primary" onClick={() => { setConflict(null); router.push('/session'); }}>
+              Continuar o treino em andamento
+            </button>
+            <button
+              className="btn btn-danger"
+              onClick={() => {
+                const { startFn } = conflict;
+                clearActiveSession();
+                setConflict(null);
+                startFn();
+              }}
+            >
+              Descartar e iniciar o novo
+            </button>
+            <button className="btn btn-ghost" onClick={() => setConflict(null)}>Cancelar</button>
+          </div>
         </Modal>
       )}
     </div>

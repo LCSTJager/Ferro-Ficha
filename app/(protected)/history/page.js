@@ -96,7 +96,7 @@ export default function HistoryPage() {
           {(detail.exercises || []).map((ex, i) => (
             <div className="ex-row" key={i}>
               <strong>{ex.name}</strong> <span className="faint">({ex.muscleGroup})</span>
-              <div className="meta">{ex.sets.map((set) => `${set.reps}x${set.weight || '—'}kg`).join(' · ')}</div>
+              <div className="meta">{(ex.sets.filter((set) => (set.weight !== '' && set.weight != null) || (set.reps !== '' && set.reps != null)).map((set) => `${set.reps || '—'}x${set.weight || '—'}kg`).join(' · ') || 'sem séries registradas')}</div>
             </div>
           ))}
           <button className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={() => remove(detail.id)}>Excluir sessão</button>
