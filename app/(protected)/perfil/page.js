@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
+import { SkeletonProfile } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
 import ProfileEditor from '@/components/ProfileEditor';
 import ProfileModal from '@/components/ProfileModal';
@@ -29,8 +30,8 @@ export default function PerfilPage() {
   async function load() {
     setLoading(true);
     try {
-      const { data: auth } = await supabase.auth.getUser();
-      const uid = auth?.user?.id;
+      const { data: authSess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o middleware já valida)
+      const uid = authSess?.session?.user?.id;
       setMeId(uid);
       const [{ data: p, error: pErr }, { data: sess }] = await Promise.all([
         supabase.from('profiles').select('*').eq('user_id', uid).maybeSingle(),
@@ -66,7 +67,7 @@ export default function PerfilPage() {
     setResults(data || []);
   }
 
-  if (loading) return <div className="empty">Carregando...</div>;
+  if (loading) return <div><div className="section-title"><h2>Perfil</h2></div><SkeletonProfile /></div>;
 
   const prs = Array.isArray(profile?.prs) ? profile.prs : [];
 

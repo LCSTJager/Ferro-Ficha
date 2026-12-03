@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { peek, put } from '@/lib/cache';
+import { SkeletonRows } from '@/components/Skeleton';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
@@ -11,11 +13,12 @@ import { fetchExerciseHistory, buildSetsWithPlaceholders, normName } from '@/lib
 export default function DashboardPage() {
   const supabase = createClient();
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [workouts, setWorkouts] = useState([]);
-  const [gyms, setGyms] = useState([]);
-  const [recent, setRecent] = useState([]);
-  const [monthCount, setMonthCount] = useState(0);
+  const cached = peek('dashboard');
+  const [loading, setLoading] = useState(!cached);
+  const [workouts, setWorkouts] = useState(cached?.workouts || []);
+  const [gyms, setGyms] = useState(cached?.gyms || []);
+  const [recent, setRecent] = useState(cached?.recent || []);
+  const [monthCount, setMonthCount] = useState(cached?.monthCount || 0);
   const [showStartModal, setShowStartModal] = useState(false);
   // treino em andamento encontrado ao tentar iniciar outro, aguardando decisão
   const [conflict, setConflict] = useState(null); // { session, startFn }
@@ -25,7 +28,7 @@ export default function DashboardPage() {
   }, []);
 
   async function load() {
-    setLoading(true);
+    if (!peek('dashboard')) setLoading(true);
     const firstOfMonth = new Date();
     firstOfMonth.setDate(1);
     firstOfMonth.setHours(0, 0, 0, 0);
@@ -43,6 +46,7 @@ export default function DashboardPage() {
       setGyms(g || []);
       setRecent(recentSessions || []);
       setMonthCount(count || 0);
+      put('dashboard', { workouts: w || [], gyms: g || [], recent: recentSessions || [], monthCount: count || 0 });
     } catch (err) {
       console.error('Erro ao carregar dashboard:', err);
       toast('Erro ao carregar seus dados: ' + (err.message || 'tente recarregar a página.'), 'error');
@@ -149,7 +153,7 @@ export default function DashboardPage() {
 
       <div className="section-title"><h2>Últimos treinos</h2></div>
       {loading ? (
-        <div className="empty">Carregando...</div>
+        <SkeletonRows rows={3} />
       ) : !recent.length ? (
         <div className="empty"><div className="big"><Icon name="clipboard" size={38} /></div>Nenhum treino registrado ainda.</div>
       ) : (

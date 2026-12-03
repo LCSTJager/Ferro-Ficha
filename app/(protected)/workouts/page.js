@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { peek, put } from '@/lib/cache';
+import { SkeletonRows } from '@/components/Skeleton';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
@@ -16,8 +18,9 @@ export default function WorkoutsPage() {
   const [share, setShare] = useState(null);
   const [receive, setReceive] = useState(null);
   const [shareBusy, setShareBusy] = useState(false);
-  const [workouts, setWorkouts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cached = peek('workouts');
+  const [workouts, setWorkouts] = useState(cached || []);
+  const [loading, setLoading] = useState(!cached);
 
   // ficha em edição (null = fechado)
   const [draft, setDraft] = useState(null); // {id?, name, category, customCategory, description, exercises:[]}
@@ -27,10 +30,11 @@ export default function WorkoutsPage() {
   useEffect(() => { load(); }, []);
 
   async function load() {
-    setLoading(true);
+    if (!peek('workouts')) setLoading(true);
     const { data, error } = await supabase.from('workouts').select('*').order('created_at', { ascending: false });
     if (error) toast('Erro ao carregar treinos.', 'error');
     setWorkouts(data || []);
+    if (!error) put('workouts', data || []);
     setLoading(false);
   }
 
@@ -194,7 +198,7 @@ export default function WorkoutsPage() {
       </div>
 
       {loading ? (
-        <div className="empty">Carregando...</div>
+        <SkeletonRows rows={4} />
       ) : !workouts.length ? (
         <div className="empty"><div className="big"><Icon name="clipboard" size={38} /></div>Nenhum treino cadastrado. Crie o primeiro!</div>
       ) : (
