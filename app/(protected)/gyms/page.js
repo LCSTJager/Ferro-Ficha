@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 
 export default function GymsPage() {
   const supabase = createClient();
@@ -40,7 +41,7 @@ export default function GymsPage() {
   }
 
   async function remove(id) {
-    if (!confirm('Excluir esta academia?')) return;
+    if (!(await confirmDialog({ title: 'Excluir academia?', message: 'As sessões já registradas continuam no histórico, só perdem o vínculo com a academia.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('gyms').delete().eq('id', id);
     if (error) { toast('Erro ao excluir.', 'error'); return; }
     toast('Academia excluída.');

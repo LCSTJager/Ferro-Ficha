@@ -6,6 +6,7 @@ import ChartCanvas from '@/components/ChartCanvas';
 import { drawBarChart, drawLineChart } from '@/lib/charts';
 import ChartBuilderModal from '@/components/ChartBuilderModal';
 import { toast } from '@/lib/toast';
+import { confirmDialog } from '@/lib/confirm';
 import { computeChart, normalizeConfig, describe } from '@/lib/chartBuilder';
 import { lastNMonthKeys, monthKey, monthLabel, getCssVar, fmtDate, calcSessionVolume } from '@/lib/utils';
 
@@ -103,7 +104,7 @@ export default function StatsPage() {
   }
 
   async function removeChart(c) {
-    if (!confirm('Excluir o gráfico "' + normalizeConfig(c.config).title + '"?')) return;
+    if (!(await confirmDialog({ title: 'Excluir gráfico?', message: '"' + normalizeConfig(c.config).title + '" será removido da sua conta.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('user_charts').delete().eq('id', c.id);
     if (error) { toast('Erro ao excluir: ' + error.message, 'error'); return; }
     setCharts((prev) => prev.filter((x) => x.id !== c.id));
