@@ -13,7 +13,6 @@ const TABS = [
   { id: 'workouts', href: '/workouts', label: 'Treinos', icon: 'clipboard' },
   { id: 'history', href: '/history', label: 'Histórico', icon: 'clock' },
   { id: 'stats', href: '/stats', label: 'Estatísticas', icon: 'chart' },
-  { id: 'social', href: '/social', label: 'Social', icon: 'users' },
   { id: 'profile', href: '/perfil', label: 'Perfil', icon: 'user', also: ['/gyms', '/data', '/professor'] },
 ];
 
