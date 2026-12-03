@@ -51,3 +51,24 @@ Pronto — o app está no ar, gratuito, com login próprio e dados isolados por 
 ## O que ficou de fora nesta primeira versão hospedada
 
 A aba **Dados** já traz importação de backup JSON (inclusive do arquivo exportado pela versão local, em `.html`, do Ferro & Ficha) e exportação em JSON. A exportação em **XML e XLSX** da versão original não foi portada ainda — se quiser, é só pedir que eu adiciono.
+
+## Professor e aluno
+
+O status de professor só se concede pelo banco (não há como alguém se promover pelo app).
+No SQL Editor do Supabase, para conceder (a pessoa já precisa ter criado o perfil em Perfil):
+
+```sql
+insert into teacher_profiles (user_id)
+select id from auth.users where email = 'professor@exemplo.com';
+```
+
+Para revogar (o acesso aos alunos some na hora):
+
+```sql
+delete from teacher_profiles
+where user_id = (select id from auth.users where email = 'professor@exemplo.com');
+```
+
+Fluxo: o professor convida o aluno pelo @usuário em Perfil > Painel do professor, e o aluno
+aceita em Perfil. Só depois do aceite o professor vê treinos e fichas do aluno, envia ou
+exclui fichas e comenta sessões. Ele nunca altera nem apaga sessões.

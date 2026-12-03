@@ -245,3 +245,11 @@ nav.tabs button:hover{color:var(--text);}
 .pr-row .kg{margin-left:auto;font-family:var(--font-mono);font-weight:700;}
 .link-row{display:flex;align-items:center;gap:12px;}
 .link-row .ic{color:var(--accent);}
+
+/* comentários e professor */
+.comment{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--border);font-size:14px;}
+.comment:first-of-type{border-top:none;}
+.comment-body{flex:1;min-width:0;}
+.comment-meta{font-size:12px;margin-bottom:2px;}
+.tabs-inline{display:flex;gap:6px;margin-bottom:14px;}
+.tabs-inline button{flex:1;}

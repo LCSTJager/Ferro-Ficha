@@ -277,3 +277,154 @@ create policy "avatars_select_own" on storage.objects for select to authenticate
 create policy "avatars_insert_own" on storage.objects for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "avatars_update_own" on storage.objects for update to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text) with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "avatars_delete_own" on storage.objects for delete to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------------------
+-- PROFESSOR / ALUNO
+-- Status de professor: concedido SÓ por quem administra o banco (não há política
+-- de escrita em teacher_profiles). Para conceder, no SQL Editor:
+--   insert into teacher_profiles (user_id) select id from auth.users where email = 'professor@exemplo.com';
+-- Para revogar:
+--   delete from teacher_profiles where user_id = (select id from auth.users where email = 'professor@exemplo.com');
+-- O acesso do professor aos dados do aluno NÃO é por política de RLS (isso misturaria
+-- dados de alunos nas consultas normais do app): é por funções explícitas abaixo,
+-- e só existe com vínculo aceito pelo aluno.
+-- ---------------------------------------------------------------------------
+create table if not exists teacher_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table teacher_profiles enable row level security;
+create policy "teacher_select_own" on teacher_profiles for select to authenticated using (user_id = auth.uid());
+revoke all on teacher_profiles from anon, authenticated;
+grant select on teacher_profiles to authenticated;
+
+create table if not exists coaching (
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null references auth.users(id) on delete cascade,
+  student_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'active')),
+  created_at timestamptz not null default now(),
+  accepted_at timestamptz,
+  unique (teacher_id, student_id),
+  check (teacher_id <> student_id)
+);
+alter table coaching enable row level security;
+create policy "coaching_select_involved" on coaching for select to authenticated using (auth.uid() in (teacher_id, student_id));
+create policy "coaching_invite_by_teacher" on coaching for insert to authenticated
+  with check (teacher_id = auth.uid() and status = 'pending' and exists (select 1 from teacher_profiles t where t.user_id = auth.uid()));
+create policy "coaching_accept_by_student" on coaching for update to authenticated
+  using (student_id = auth.uid()) with check (student_id = auth.uid() and status = 'active');
+create policy "coaching_delete_involved" on coaching for delete to authenticated using (auth.uid() in (teacher_id, student_id));
+revoke all on coaching from anon, authenticated;
+grant select, delete on coaching to authenticated;
+grant insert (teacher_id, student_id) on coaching to authenticated;
+grant update (status, accepted_at) on coaching to authenticated;
+
+create or replace function is_coach_of(p_student uuid)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.coaching c
+    join public.teacher_profiles t on t.user_id = c.teacher_id
+    where c.teacher_id = auth.uid() and c.student_id = p_student and c.status = 'active'
+  )
+$$;
+revoke all on function is_coach_of(uuid) from public, anon;
+grant execute on function is_coach_of(uuid) to authenticated;
+
+alter table workouts add column if not exists coach_id uuid references auth.users(id) on delete set null;
+create or replace function workouts_guard_coach()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    if auth.uid() is not null and new.user_id = auth.uid() then new.coach_id := null; end if;
+  else
+    new.coach_id := old.coach_id;
+  end if;
+  return new;
+end $$;
+create trigger workouts_guard_coach_trg before insert or update on workouts
+  for each row execute function workouts_guard_coach();
+
+create or replace function can_see_session(p_session uuid)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.sessions s
+    where s.id = p_session and (s.user_id = auth.uid() or public.is_coach_of(s.user_id))
+  )
+$$;
+revoke all on function can_see_session(uuid) from public, anon;
+grant execute on function can_see_session(uuid) to authenticated;
+
+create table if not exists session_comments (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references sessions(id) on delete cascade,
+  author_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index if not exists session_comments_session_idx on session_comments (session_id, created_at);
+alter table session_comments enable row level security;
+create policy "comments_select_visible_session" on session_comments for select to authenticated using (can_see_session(session_id));
+create policy "comments_insert_visible_session" on session_comments for insert to authenticated with check (author_id = auth.uid() and can_see_session(session_id));
+create policy "comments_delete_author_or_owner" on session_comments for delete to authenticated
+  using (author_id = auth.uid() or exists (select 1 from sessions s where s.id = session_comments.session_id and s.user_id = auth.uid()));
+revoke all on session_comments from anon, authenticated;
+grant select, delete on session_comments to authenticated;
+grant insert (session_id, body) on session_comments to authenticated;
+
+create or replace function coach_student_sessions(p_student uuid, p_limit int default 60)
+returns setof sessions
+language sql stable security definer set search_path = public as $$
+  select * from public.sessions
+  where user_id = p_student and public.is_coach_of(p_student)
+  order by start_time desc
+  limit least(greatest(coalesce(p_limit, 60), 1), 200)
+$$;
+
+create or replace function coach_student_workouts(p_student uuid)
+returns setof workouts
+language sql stable security definer set search_path = public as $$
+  select * from public.workouts
+  where user_id = p_student and public.is_coach_of(p_student)
+  order by created_at desc
+$$;
+
+create or replace function coach_send_workout(p_student uuid, p_name text, p_category text, p_description text, p_exercises jsonb)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not public.is_coach_of(p_student) then
+    raise exception 'Sem vínculo ativo com este aluno' using errcode = '42501';
+  end if;
+  if char_length(trim(coalesce(p_name, ''))) = 0 or char_length(p_name) > 120 then
+    raise exception 'Nome da ficha inválido';
+  end if;
+  if p_exercises is null or jsonb_typeof(p_exercises) <> 'array' or jsonb_array_length(p_exercises) > 60 then
+    raise exception 'Lista de exercícios inválida';
+  end if;
+  if exists (select 1 from jsonb_array_elements(p_exercises) e where jsonb_typeof(e) <> 'object' or coalesce(e->>'name', '') = '') then
+    raise exception 'Exercício inválido na ficha';
+  end if;
+  insert into public.workouts (user_id, name, category, description, exercises, coach_id)
+  values (p_student, trim(p_name), coalesce(nullif(trim(p_category), ''), 'Personalizada'), left(coalesce(p_description, ''), 300), p_exercises, auth.uid())
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function coach_delete_workout(p_workout uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_n int;
+begin
+  delete from public.workouts w where w.id = p_workout and public.is_coach_of(w.user_id);
+  get diagnostics v_n = row_count;
+  return v_n > 0;
+end $$;
+
+revoke all on function coach_student_sessions(uuid, int), coach_student_workouts(uuid),
+  coach_send_workout(uuid, text, text, text, jsonb), coach_delete_workout(uuid) from public, anon;
+grant execute on function coach_student_sessions(uuid, int), coach_student_workouts(uuid),
+  coach_send_workout(uuid, text, text, text, jsonb), coach_delete_workout(uuid) to authenticated;

@@ -202,7 +202,7 @@ export default function WorkoutsPage() {
           {workouts.map((w) => (
             <div key={w.id} className="list-item">
               <div className="main">
-                <h3>{w.name}</h3>
+                <h3>{w.name} {w.coach_id ? <span className="tag" style={{ marginLeft: 6 }}>do professor</span> : null}</h3>
                 <div className="faint">{w.category} · {(w.exercises || []).length} exercícios {w.description ? '· ' + w.description : ''}</div>
               </div>
               <div className="actions">

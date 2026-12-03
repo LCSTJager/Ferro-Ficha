@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
 import ProfileEditor from '@/components/ProfileEditor';
+import CoachingSection from '@/components/CoachingSection';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from '@/lib/toast';
 import { fmtKg, fmtVolume, lastTrainedText } from '@/lib/profile';
@@ -79,6 +80,8 @@ export default function PerfilPage() {
           )) : <div className="faint" style={{ fontSize: 13 }}>Registre treinos com carga para os recordes aparecerem aqui.</div>}
         </div>
       )}
+
+      <CoachingSection />
 
       <div className="section-title"><h2>Mais</h2></div>
       <div className="grid" style={{ gap: 8 }}>

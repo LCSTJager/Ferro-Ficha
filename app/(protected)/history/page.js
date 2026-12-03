@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
+import SessionComments from '@/components/SessionComments';
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { fmtDate, fmtDateTime, fmtDuration, calcSessionVolume } from '@/lib/utils';
@@ -101,7 +102,8 @@ export default function HistoryPage() {
               <div className="meta">{(ex.sets.filter((set) => (set.weight !== '' && set.weight != null) || (set.reps !== '' && set.reps != null)).map((set) => `${set.reps || '—'}x${set.weight || '—'}kg`).join(' · ') || 'sem séries registradas')}</div>
             </div>
           ))}
-          <button className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={() => remove(detail.id)}>Excluir sessão</button>
+          <SessionComments sessionId={detail.id} isOwner />
+          <button className="btn btn-danger btn-block" style={{ marginTop: 16 }} onClick={() => remove(detail.id)}>Excluir sessão</button>
         </Modal>
       )}
     </div>
