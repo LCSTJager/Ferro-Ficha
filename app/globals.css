@@ -263,3 +263,9 @@ nav.tabs button:hover{color:var(--text);}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
 .confetti span{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;opacity:.9;animation:ff-fall 2.8s ease-in infinite;}
 @keyframes ff-fall{0%{transform:translateY(0) rotate(0);opacity:1;}100%{transform:translateY(105vh) rotate(540deg);opacity:.6;}}
+
+/* contadores de seguidores (estilo Instagram) */
+.follow-counts{display:flex;gap:18px;margin-top:2px;}
+.follow-counts button{background:none;border:none;color:var(--text-dim);font-size:13px;padding:4px 2px;cursor:pointer;}
+.follow-counts button b{color:var(--text);font-size:15px;margin-right:3px;}
+.follow-counts button:hover{color:var(--accent);}

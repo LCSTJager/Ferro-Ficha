@@ -269,6 +269,26 @@ $$;
 revoke all on function search_profiles(text) from public, anon;
 grant execute on function search_profiles(text) to authenticated;
 
+-- Lista de seguidores / seguindo de qualquer perfil (como no Instagram).
+-- p_kind: 'followers' (quem segue p_user) ou 'following' (quem p_user segue).
+-- Só devolve perfis (já visíveis a qualquer pessoa logada); limite de 200.
+create or replace function follow_list(p_user uuid, p_kind text)
+returns table (user_id uuid, username text, display_name text, avatar_url text, prs jsonb, last_session_at timestamptz, i_follow boolean, is_me boolean)
+language sql stable security definer set search_path = public as $$
+  select p.user_id, p.username, p.display_name, p.avatar_url, p.prs, p.last_session_at,
+         exists (select 1 from public.follows x where x.follower_id = auth.uid() and x.followee_id = p.user_id),
+         p.user_id = auth.uid()
+  from public.follows f
+  join public.profiles p on p.user_id = case when p_kind = 'followers' then f.follower_id else f.followee_id end
+  where case when p_kind = 'followers' then f.followee_id else f.follower_id end = p_user
+    and p_kind in ('followers', 'following')
+    and auth.uid() is not null
+  order by f.created_at desc
+  limit 200
+$$;
+revoke all on function follow_list(uuid, text) from public, anon;
+grant execute on function follow_list(uuid, text) to authenticated;
+
 -- fotos de perfil: bucket público para leitura, escrita só na própria pasta
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('avatars', 'avatars', true, 524288, array['image/jpeg', 'image/png', 'image/webp'])

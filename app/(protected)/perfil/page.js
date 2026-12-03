@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
 import ProfileEditor from '@/components/ProfileEditor';
+import ProfileModal from '@/components/ProfileModal';
 import CoachingSection from '@/components/CoachingSection';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from '@/lib/toast';
@@ -17,6 +18,11 @@ export default function PerfilPage() {
   const [social, setSocial] = useState({ followers: 0, following: 0 });
   const [exerciseNames, setExerciseNames] = useState([]);
   const [editor, setEditor] = useState(false);
+  const [meId, setMeId] = useState(null);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState(null); // null = sem busca
+  const [searching, setSearching] = useState(false);
+  const [modal, setModal] = useState(null); // start do ProfileModal
 
   useEffect(() => { load(); }, []);
 
@@ -25,6 +31,7 @@ export default function PerfilPage() {
     try {
       const { data: auth } = await supabase.auth.getUser();
       const uid = auth?.user?.id;
+      setMeId(uid);
       const [{ data: p, error: pErr }, { data: sess }] = await Promise.all([
         supabase.from('profiles').select('*').eq('user_id', uid).maybeSingle(),
         supabase.from('sessions').select('exercises'),
@@ -40,6 +47,23 @@ export default function PerfilPage() {
       toast('Erro ao carregar o perfil: ' + (err.message || 'tente recarregar.'), 'error');
     }
     setLoading(false);
+  }
+
+  async function refreshSocial() {
+    if (!meId) return;
+    const { data: soc } = await supabase.rpc('profile_social', { p_user: meId });
+    if (soc?.[0]) setSocial({ followers: Number(soc[0].followers), following: Number(soc[0].following) });
+  }
+
+  async function search(e) {
+    e?.preventDefault();
+    const q = query.trim();
+    if (q.length < 2) { toast('Digite pelo menos 2 letras.', 'error'); return; }
+    setSearching(true);
+    const { data, error } = await supabase.rpc('search_profiles', { p_query: q });
+    setSearching(false);
+    if (error) { toast('Erro na busca: ' + error.message, 'error'); return; }
+    setResults(data || []);
   }
 
   if (loading) return <div className="empty">Carregando...</div>;
@@ -64,7 +88,10 @@ export default function PerfilPage() {
             <h2>{profile.display_name}</h2>
             <div className="faint">@{profile.username}</div>
             {profile.bio ? <div style={{ fontSize: 14, maxWidth: 360 }}>{profile.bio}</div> : null}
-            <div className="faint" style={{ fontSize: 12 }}>{social.followers} seguidores · {social.following} seguindo</div>
+            <div className="follow-counts">
+              <button onClick={() => setModal({ type: 'list', userId: meId, kind: 'followers' })}><b>{social.followers}</b> seguidores</button>
+              <button onClick={() => setModal({ type: 'list', userId: meId, kind: 'following' })}><b>{social.following}</b> seguindo</button>
+            </div>
             <button className="btn btn-sm" onClick={() => setEditor(true)}><Icon name="edit" /> Editar perfil</button>
           </div>
 
@@ -81,6 +108,31 @@ export default function PerfilPage() {
         </div>
       )}
 
+      <div className="section-title"><h2>Encontrar pessoas</h2></div>
+      {profile ? (
+        <>
+          <form onSubmit={search} className="row" style={{ marginBottom: 12 }}>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou @usuário" />
+            <button className="btn btn-primary" disabled={searching}><Icon name="search" /> Buscar</button>
+          </form>
+          {results && (
+            <div style={{ marginBottom: 14 }}>
+              <div className="section-title"><h2>Resultados</h2><button className="btn btn-sm btn-ghost" onClick={() => { setResults(null); setQuery(''); }}>Limpar</button></div>
+              {!results.length ? <div className="empty">Ninguém encontrado com esse nome.</div> : (
+                <div className="grid" style={{ gap: 8 }}>
+                  {results.map((r) => (
+                    <div key={r.user_id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => setModal({ type: 'profile', userId: r.user_id })}>
+                      <Avatar url={r.avatar_url} name={r.display_name} size={44} />
+                      <div className="main"><h3>{r.display_name}</h3><div className="faint" style={{ fontSize: 12 }}>@{r.username}</div></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      ) : <div className="faint" style={{ fontSize: 13, marginBottom: 14 }}>Crie seu perfil acima para buscar e seguir pessoas.</div>}
+
       <CoachingSection />
 
       <div className="section-title"><h2>Mais</h2></div>
@@ -88,6 +140,17 @@ export default function PerfilPage() {
         <div className="list-item" style={{ cursor: 'pointer' }} onClick={() => router.push('/gyms')}><div className="link-row main"><Icon name="building" /><h3 style={{ margin: 0 }}>Minhas academias</h3></div></div>
         <div className="list-item" style={{ cursor: 'pointer' }} onClick={() => router.push('/data')}><div className="link-row main"><Icon name="database" /><h3 style={{ margin: 0 }}>Importar e exportar dados</h3></div></div>
       </div>
+
+      {modal && (
+        <ProfileModal
+          supabase={supabase}
+          meId={meId}
+          hasProfile={!!profile}
+          start={modal}
+          onClose={() => setModal(null)}
+          onChanged={refreshSocial}
+        />
+      )}
 
       {editor && (
         <ProfileEditor
