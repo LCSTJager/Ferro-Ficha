@@ -108,9 +108,12 @@ input[type=range]{accent-color:var(--accent);padding:0;}
 .timer-box .t{font-family:var(--font-mono);font-size:44px;color:var(--accent);letter-spacing:2px;}
 .ex-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;}
 .ex-card.done{border-color:var(--success);}
-.ex-card .head{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.ex-card .head{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;}
+.ex-card .ex-title{min-width:0;overflow-wrap:anywhere;}
+.ex-card .ex-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.ex-card .ex-actions .btn-danger{margin-left:auto;}
 .ex-card .planned{font-size:12px;color:var(--text-faint);margin-top:2px;}
-.set-row{display:grid;grid-template-columns:28px 1fr 1fr 1fr;gap:8px;align-items:center;margin-top:8px;}
+.set-row{display:grid;grid-template-columns:22px 1fr 1fr .85fr 32px 34px;gap:6px;align-items:center;margin-top:8px;}
 .set-row span{font-size:12px;color:var(--text-faint);text-align:center;}
 .set-row input{padding:8px;text-align:center;}
 
@@ -221,7 +224,7 @@ nav.tabs button:hover{color:var(--text);}
 .confirm-backdrop{align-items:center;padding:16px;z-index:150;}
 .confirm-box{max-width:400px;border-radius:20px;text-align:center;padding:24px 20px 20px;}
 .confirm-box h2{margin:10px 0 6px;font-size:26px;}
-.confirm-box p{margin:0 0 18px;color:var(--text-dim);font-size:14px;line-height:1.5;}
+.confirm-box p{white-space:pre-line;margin:0 0 18px;color:var(--text-dim);font-size:14px;line-height:1.5;}
 .confirm-icon{width:46px;height:46px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--accent);}
 .confirm-icon.danger{background:rgba(226,87,76,.14);color:var(--danger);}
 .confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -276,3 +279,31 @@ nav.tabs button:hover{color:var(--text);}
 .sk-item:hover{transform:none;border-color:var(--border);box-shadow:none;}
 @keyframes ff-shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none;}}
+
+/* sessão: placeholders mais apagados para não parecerem valores preenchidos */
+.set-row input::placeholder{color:var(--text-faint);opacity:.4;font-style:italic;-webkit-text-fill-color:var(--text-faint);}
+.set-row input:not(:placeholder-shown){color:var(--text);}
+.set-head{margin-top:12px;}
+.set-btn{padding:0;height:32px;width:32px;display:flex;align-items:center;justify-content:center;}
+
+/* botão de série feita (no lugar do checkbox) */
+.set-check{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:transparent;color:var(--text-faint);display:flex;align-items:center;justify-content:center;padding:0;transition:background .2s,border-color .2s,color .2s,transform .15s;}
+.set-check:active{transform:scale(.9);}
+.set-check.on{background:var(--success);border-color:var(--success);color:#0b1a10;}
+.set-done input{opacity:.75;}
+.done-all.on{background:var(--success);border-color:var(--success);color:#0b1a10;}
+.done-all{display:inline-flex;align-items:center;gap:6px;}
+
+/* bi-set: dois exercícios agrupados */
+.biset{border:1.5px solid var(--accent);border-radius:calc(var(--radius) + 4px);padding:8px;margin-bottom:12px;background:rgba(242,183,5,.05);}
+.biset .ex-card{margin-bottom:8px;}
+.biset .ex-card:last-child{margin-bottom:0;}
+.biset-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:2px 4px 8px;}
+.biset-picked{display:grid;gap:6px;margin-bottom:12px;}
+.biset-picked .chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px dashed var(--border);border-radius:10px;font-size:13px;color:var(--text-faint);}
+.biset-picked .chip.on{border:1px solid var(--accent);color:var(--text);}
+.biset-picked .chip .n{width:20px;height:20px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+.biset-picked .chip.on .n{background:var(--accent);color:#1a1300;}
+.biset-picked .chip button{margin-left:auto;background:none;border:none;color:var(--text-dim);padding:2px;display:flex;}
+.list-item.selected{border-color:var(--accent);}
+.type-choice{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;}
