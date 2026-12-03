@@ -7,6 +7,8 @@ import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { refreshMyStats } from '@/lib/profile';
+import { findNewRecords } from '@/lib/achievements';
+import CelebrationCard from '@/components/CelebrationCard';
 import {
   fmtDuration, loadActiveSession, saveActiveSession, clearActiveSession,
   calcSessionVolume, plannedSummary, uid, MUSCLE_GROUPS,
@@ -26,6 +28,7 @@ export default function SessionPage() {
   const [finishModal, setFinishModal] = useState(false);
   const [finishForm, setFinishForm] = useState({ rating: 8, energy: 7, feeling: '', gymId: '', notes: '', saveAsWorkout: false, workoutName: '' });
   const [saving, setSaving] = useState(false);
+  const [celebration, setCelebration] = useState(null); // dados do card de conquista após finalizar
   const tickRef = useRef(null);
   const createdWorkoutRef = useRef(null); // ficha criada ao finalizar, caso o salvamento da sessão precise ser repetido
 
@@ -228,6 +231,8 @@ export default function SessionPage() {
       exercises,
       total_volume: calcSessionVolume(exercises),
     };
+    // recordes são medidos contra as sessões anteriores, então vêm antes de gravar esta
+    const records = await findNewRecords(supabase, exercises);
     const { error } = await supabase.from('sessions').insert(payload);
     setSaving(false);
     if (error) { toast('Erro ao salvar sessão: ' + error.message + ' O treino continua em andamento.', 'error'); return; }
@@ -236,7 +241,19 @@ export default function SessionPage() {
     refreshMyStats(supabase); // atualiza recordes do perfil (se a pessoa tiver um)
     setFinishModal(false);
     toast('Treino registrado!', 'success');
-    router.push('/dashboard');
+    const volume = calcSessionVolume(exercises);
+    if (volume > 0) {
+      const hasValue = (x) => (x.weight !== '' && x.weight != null) || (x.reps !== '' && x.reps != null);
+      setCelebration({
+        volume,
+        records,
+        durationSec: payload.duration_sec,
+        sets: exercises.reduce((t, ex) => t + ex.sets.filter(hasValue).length, 0),
+        exercises: exercises.filter((ex) => ex.sets.some(hasValue)).length,
+      });
+    } else {
+      router.push('/dashboard');
+    }
   }
 
   if (session === undefined) return <div className="empty">Carregando...</div>;
@@ -366,6 +383,7 @@ export default function SessionPage() {
           <button className="btn btn-primary btn-block" disabled={saving} onClick={finalize}>{saving ? 'Salvando...' : 'Salvar sessão'}</button>
         </Modal>
       )}
+      {celebration && <CelebrationCard data={celebration} onClose={() => router.push('/dashboard')} />}
     </div>
   );
 }

@@ -253,3 +253,13 @@ nav.tabs button:hover{color:var(--text);}
 .comment-meta{font-size:12px;margin-bottom:2px;}
 .tabs-inline{display:flex;gap:6px;margin-bottom:14px;}
 .tabs-inline button{flex:1;}
+
+/* card de conquista */
+.celebrate{position:relative;z-index:1;animation:ff-pop .5s cubic-bezier(.2,1.3,.4,1) backwards;}
+@keyframes ff-pop{from{opacity:0;transform:scale(.8) translateY(20px);}to{opacity:1;transform:none;}}
+.celebrate .trophy{width:68px;height:68px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;color:var(--accent-ink);background:radial-gradient(circle at 32% 28%,#ffd75e,var(--accent) 60%,#7a5900);animation:ff-glow 2.4s ease-in-out infinite;}
+.celebrate .big-number{font-family:var(--font-mono);font-size:40px;color:var(--accent);margin:4px 0 8px;line-height:1.1;}
+.celebrate p{font-size:15px;color:var(--text);}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
+.confetti span{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;opacity:.9;animation:ff-fall 2.8s ease-in infinite;}
+@keyframes ff-fall{0%{transform:translateY(0) rotate(0);opacity:1;}100%{transform:translateY(105vh) rotate(540deg);opacity:.6;}}
