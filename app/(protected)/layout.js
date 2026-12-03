@@ -66,10 +66,7 @@ export default function ProtectedLayout({ children }) {
       <header className="topbar">
         <div className="brand" onClick={() => router.push('/dashboard')} style={{ cursor: 'pointer' }}>
           <div className="brand-plate" />
-          <div>
-            <h1>Ferro & Ficha</h1>
-            <span>diário de treino hospedado</span>
-          </div>
+          <h1>Ferro & Ficha</h1>
         </div>
         <nav className="tabs">
           {TABS.map((t) => (

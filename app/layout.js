@@ -1,7 +1,7 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Ferro & Ficha — Diário de Treino',
+  title: 'Ferro & Ficha',
   description: 'Diário de treino de musculação, hospedado, com login pessoal.',
   icons: {
     icon:
