@@ -150,3 +150,130 @@ create policy "charts_select_own" on user_charts for select using (auth.uid() = 
 create policy "charts_insert_own" on user_charts for insert with check (auth.uid() = user_id);
 create policy "charts_update_own" on user_charts for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "charts_delete_own" on user_charts for delete using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------------
+-- REDE SOCIAL: perfis, seguidores e fotos
+-- Perfil é opt-in: só existe quando a pessoa cria. Estatísticas e PRs são
+-- calculados no servidor (refresh_my_stats) e ficam fora do alcance de escrita
+-- do cliente (privilégios por coluna).
+-- ---------------------------------------------------------------------------
+create table if not exists profiles (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
+  display_name text not null check (char_length(display_name) between 1 and 40),
+  bio text check (char_length(bio) <= 160),
+  avatar_url text,
+  featured_exercises text[] not null default '{}' check (cardinality(featured_exercises) <= 3),
+  sessions_count int not null default 0,
+  total_volume numeric not null default 0,
+  last_session_at timestamptz,
+  prs jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table profiles enable row level security;
+create policy "profiles_select_authenticated" on profiles for select to authenticated using (true);
+create policy "profiles_insert_own" on profiles for insert to authenticated with check (auth.uid() = user_id);
+create policy "profiles_update_own" on profiles for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "profiles_delete_own" on profiles for delete to authenticated using (auth.uid() = user_id);
+revoke all on profiles from anon, authenticated;
+grant select on profiles to authenticated;
+grant insert (username, display_name, bio, avatar_url, featured_exercises) on profiles to authenticated;
+grant update (display_name, bio, avatar_url, featured_exercises, updated_at) on profiles to authenticated;
+grant delete on profiles to authenticated;
+
+create table if not exists follows (
+  follower_id uuid not null default auth.uid() references profiles(user_id) on delete cascade,
+  followee_id uuid not null references profiles(user_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, followee_id),
+  check (follower_id <> followee_id)
+);
+alter table follows enable row level security;
+create policy "follows_select_involved" on follows for select to authenticated using (auth.uid() in (follower_id, followee_id));
+create policy "follows_insert_own" on follows for insert to authenticated with check (auth.uid() = follower_id);
+create policy "follows_delete_own" on follows for delete to authenticated using (auth.uid() = follower_id);
+revoke all on follows from anon, authenticated;
+grant select, insert, delete on follows to authenticated;
+
+create or replace function user_exercise_maxes(p_user uuid)
+returns table (name text, kg numeric)
+language sql stable security definer set search_path = public as $$
+  select max(ex->>'name') as name, max((st->>'weight')::numeric) as kg
+  from public.sessions s,
+       jsonb_array_elements(s.exercises) ex,
+       jsonb_array_elements(coalesce(ex->'sets', '[]'::jsonb)) st
+  where s.user_id = p_user
+    and coalesce(ex->>'name', '') <> ''
+    and (st->>'weight') ~ '^[0-9]+(\.[0-9]+)?$'
+    and (st->>'weight')::numeric > 0
+  group by lower(ex->>'name')
+$$;
+revoke all on function user_exercise_maxes(uuid) from public, anon, authenticated;
+
+create or replace function refresh_my_stats()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  fe text[];
+  v_prs jsonb;
+begin
+  if uid is null then return; end if;
+  select featured_exercises into fe from public.profiles where user_id = uid;
+  if not found then return; end if;
+
+  if coalesce(cardinality(fe), 0) > 0 then
+    select coalesce(jsonb_agg(jsonb_build_object('name', m.name, 'kg', m.kg) order by f.ord), '[]'::jsonb)
+      into v_prs
+      from unnest(fe) with ordinality as f(fname, ord)
+      join public.user_exercise_maxes(uid) m on lower(m.name) = lower(f.fname);
+  else
+    select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'kg', t.kg) order by t.kg desc), '[]'::jsonb)
+      into v_prs
+      from (select name, kg from public.user_exercise_maxes(uid) order by kg desc limit 3) t;
+  end if;
+
+  update public.profiles p set
+    prs = v_prs,
+    sessions_count = (select count(*) from public.sessions where user_id = uid),
+    total_volume = coalesce((select sum(total_volume) from public.sessions where user_id = uid), 0),
+    last_session_at = (select max(start_time) from public.sessions where user_id = uid)
+  where p.user_id = uid;
+end $$;
+revoke all on function refresh_my_stats() from public, anon;
+grant execute on function refresh_my_stats() to authenticated;
+
+create or replace function profile_social(p_user uuid)
+returns table (followers bigint, following bigint, i_follow boolean)
+language sql stable security definer set search_path = public as $$
+  select (select count(*) from public.follows where followee_id = p_user),
+         (select count(*) from public.follows where follower_id = p_user),
+         exists (select 1 from public.follows where follower_id = auth.uid() and followee_id = p_user)
+$$;
+revoke all on function profile_social(uuid) from public, anon;
+grant execute on function profile_social(uuid) to authenticated;
+
+create or replace function search_profiles(p_query text)
+returns table (user_id uuid, username text, display_name text, avatar_url text)
+language sql stable set search_path = public as $$
+  select p.user_id, p.username, p.display_name, p.avatar_url
+  from public.profiles p
+  where length(trim(p_query)) >= 2
+    and p.user_id <> auth.uid()
+    and (strpos(lower(p.username), lower(trim(p_query))) > 0
+      or strpos(lower(p.display_name), lower(trim(p_query))) > 0)
+  order by p.username
+  limit 20
+$$;
+revoke all on function search_profiles(text) from public, anon;
+grant execute on function search_profiles(text) to authenticated;
+
+-- fotos de perfil: bucket público para leitura, escrita só na própria pasta
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 524288, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 524288, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+create policy "avatars_select_own" on storage.objects for select to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars_insert_own" on storage.objects for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars_update_own" on storage.objects for update to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text) with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatars_delete_own" on storage.objects for delete to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);

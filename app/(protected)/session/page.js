@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
+import { refreshMyStats } from '@/lib/profile';
 import {
   fmtDuration, loadActiveSession, saveActiveSession, clearActiveSession,
   calcSessionVolume, plannedSummary, uid, MUSCLE_GROUPS,
@@ -232,6 +233,7 @@ export default function SessionPage() {
     if (error) { toast('Erro ao salvar sessão: ' + error.message + ' O treino continua em andamento.', 'error'); return; }
     createdWorkoutRef.current = null;
     clearActiveSession();
+    refreshMyStats(supabase); // atualiza recordes do perfil (se a pessoa tiver um)
     setFinishModal(false);
     toast('Treino registrado!', 'success');
     router.push('/dashboard');

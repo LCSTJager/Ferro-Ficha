@@ -7,13 +7,14 @@ import Toaster from '@/components/Toaster';
 import ConfirmHost from '@/components/ConfirmHost';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
 
+// "also": outras rotas que deixam a aba marcada (Academias e Dados agora moram em Perfil)
 const TABS = [
   { id: 'dashboard', href: '/dashboard', label: 'Início', icon: 'home' },
   { id: 'workouts', href: '/workouts', label: 'Treinos', icon: 'clipboard' },
-  { id: 'gyms', href: '/gyms', label: 'Academias', icon: 'building' },
   { id: 'history', href: '/history', label: 'Histórico', icon: 'clock' },
   { id: 'stats', href: '/stats', label: 'Estatísticas', icon: 'chart' },
-  { id: 'data', href: '/data', label: 'Dados', icon: 'database' },
+  { id: 'social', href: '/social', label: 'Social', icon: 'users' },
+  { id: 'profile', href: '/perfil', label: 'Perfil', icon: 'user', also: ['/gyms', '/data', '/professor'] },
 ];
 
 export default function ProtectedLayout({ children }) {
@@ -57,7 +58,7 @@ export default function ProtectedLayout({ children }) {
     router.refresh();
   }
 
-  const activeId = TABS.find((t) => pathname.startsWith(t.href))?.id || (pathname.startsWith('/session') ? 'dashboard' : '');
+  const activeId = TABS.find((t) => [t.href, ...(t.also || [])].some((h) => pathname.startsWith(h)))?.id || (pathname.startsWith('/session') ? 'dashboard' : '');
   const showBanner = activeSession && !pathname.startsWith('/session');
 
   return (
