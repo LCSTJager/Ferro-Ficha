@@ -2,6 +2,8 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Icon from '@/components/Icon';
+import Biset from '@/components/Biset';
+import { groupBlocks } from '@/lib/biset';
 import { SkeletonRows } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
 import Modal from '@/components/Modal';
@@ -241,12 +243,15 @@ function StudentView({ supabase, studentId }) {
           </div>
           {detail.feeling ? <div className="faint" style={{ marginBottom: 8 }}>{detail.feeling}</div> : null}
           {detail.notes ? <div className="faint" style={{ marginBottom: 12 }}>{detail.notes}</div> : null}
-          {(detail.exercises || []).map((ex, i) => (
+          {groupBlocks(detail.exercises).map((blk) => {
+            const rows = blk.idxs.map((i) => { const ex = detail.exercises[i]; return (
             <div className="ex-row" key={i}>
               <strong>{ex.name}</strong> <span className="faint">({ex.muscleGroup})</span>
               <div className="meta">{((ex.sets || []).filter((set) => (set.weight !== '' && set.weight != null) || (set.reps !== '' && set.reps != null)).map((set) => `${set.reps || '—'}x${set.weight || '—'}kg`).join(' · ') || 'sem séries registradas')}</div>
             </div>
-          ))}
+            ); });
+            return blk.idxs.length > 1 ? <Biset key={blk.key}>{rows}</Biset> : rows;
+          })}
           <SessionComments sessionId={detail.id} isOwner={false} />
         </Modal>
       )}

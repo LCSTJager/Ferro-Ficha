@@ -2,6 +2,8 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Icon from '@/components/Icon';
+import Biset from '@/components/Biset';
+import { groupBlocks } from '@/lib/biset';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from '@/lib/toast';
 import { plannedSummary } from '@/lib/utils';
@@ -71,15 +73,18 @@ function SharedWorkout() {
       </div>
 
       <div className="grid" style={{ gap: 8, marginBottom: 16 }}>
-        {workout.exercises.map((e) => (
-          <div key={e.id} className="list-item">
-            <div className="main">
-              <h3>{e.name}</h3>
-              <div className="faint">{e.muscleGroup} · {plannedSummary(e.plannedSets)}</div>
-              {e.notes ? <div className="faint">{e.notes}</div> : null}
+        {groupBlocks(workout.exercises).map((blk) => {
+          const items = blk.idxs.map((i) => workout.exercises[i]).map((e) => (
+            <div key={e.id} className="list-item">
+              <div className="main">
+                <h3>{e.name}</h3>
+                <div className="faint">{e.muscleGroup} · {plannedSummary(e.plannedSets)}</div>
+                {e.notes ? <div className="faint">{e.notes}</div> : null}
+              </div>
             </div>
-          </div>
-        ))}
+          ));
+          return blk.idxs.length > 1 ? <Biset key={blk.key}><div className="grid" style={{ gap: 8 }}>{items}</div></Biset> : items;
+        })}
       </div>
 
       <div className="grid" style={{ gap: 8 }}>

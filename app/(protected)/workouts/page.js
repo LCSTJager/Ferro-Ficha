@@ -4,6 +4,8 @@ import { peek, put } from '@/lib/cache';
 import { SkeletonRows } from '@/components/Skeleton';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
+import Biset from '@/components/Biset';
+import { groupBlocks } from '@/lib/biset';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
@@ -18,6 +20,7 @@ export default function WorkoutsPage() {
   const [share, setShare] = useState(null);
   const [receive, setReceive] = useState(null);
   const [shareBusy, setShareBusy] = useState(false);
+  const [typeModal, setTypeModal] = useState(false); // escolha simples / bi-set ao adicionar exercício
   const cached = peek('workouts');
   const [workouts, setWorkouts] = useState(cached || []);
   const [loading, setLoading] = useState(!cached);
@@ -137,20 +140,21 @@ export default function WorkoutsPage() {
   }
 
   // -------- exercícios dentro da ficha em edição --------
-  function moveExercise(i, dir) {
-    const arr = [...draft.exercises];
-    const j = i + dir;
-    if (j < 0 || j >= arr.length) return;
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-    setDraft({ ...draft, exercises: arr });
+  // move um bloco inteiro (exercício simples ou bi-set) para cima/baixo
+  function moveBlock(bi, dir) {
+    const blks = groupBlocks(draft.exercises);
+    const bj = bi + dir;
+    if (bj < 0 || bj >= blks.length) return;
+    [blks[bi], blks[bj]] = [blks[bj], blks[bi]];
+    setDraft({ ...draft, exercises: blks.flatMap((b) => b.idxs.map((i) => draft.exercises[i])) });
   }
   function removeExercise(i) {
     const arr = [...draft.exercises];
     arr.splice(i, 1);
     setDraft({ ...draft, exercises: arr });
   }
-  function openNewExercise() {
-    setExDraft({ index: null, name: '', muscleGroup: MUSCLE_GROUPS[0], notes: '', sets: [{ reps: 10, weight: '' }] });
+  function openNewExercise(groupId, biStep) {
+    setExDraft({ index: null, name: '', muscleGroup: MUSCLE_GROUPS[0], notes: '', sets: [{ reps: 10, weight: '' }], groupId, biStep });
   }
   function openEditExercise(i) {
     const e = draft.exercises[i];
@@ -180,11 +184,15 @@ export default function WorkoutsPage() {
       notes: exDraft.notes.trim(),
       plannedSets: exDraft.sets.map((s) => ({ reps: parseInt(s.reps) || 1, weight: s.weight === '' || s.weight == null ? '' : parseFloat(s.weight) })),
     };
+    const gid = exDraft.index != null ? draft.exercises[exDraft.index].groupId : exDraft.groupId;
+    if (gid) ex.groupId = gid;
     const arr = [...draft.exercises];
     if (exDraft.index != null) arr[exDraft.index] = ex;
     else arr.push(ex);
     setDraft({ ...draft, exercises: arr });
-    setExDraft(null);
+    // bi-set novo: depois do primeiro exercício abre o segundo, já agrupado
+    if (exDraft.index == null && exDraft.biStep === 1) openNewExercise(exDraft.groupId, 2);
+    else setExDraft(null);
   }
 
   return (
@@ -240,39 +248,69 @@ export default function WorkoutsPage() {
 
           <div className="section-title" style={{ marginTop: 6 }}>
             <h3 style={{ fontSize: 16, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Exercícios</h3>
-            <button className="btn btn-sm" onClick={openNewExercise}>+ Adicionar</button>
+            <button className="btn btn-sm" onClick={() => setTypeModal(true)}>+ Adicionar</button>
           </div>
           {!draft.exercises.length ? (
             <div className="faint" style={{ padding: '8px 0' }}>Nenhum exercício ainda.</div>
           ) : (
-            draft.exercises.map((ex, i) => (
-              <div className="ex-row" key={ex.id}>
-                <div className="top">
-                  <div>
-                    <strong>{ex.name}</strong>
-                    <div className="meta">{ex.muscleGroup} · {plannedSummary(ex.plannedSets)}</div>
-                  </div>
-                  <div className="row">
-                    <div className="reorder-btns">
-                      <button className="btn btn-sm" disabled={i === 0} onClick={() => moveExercise(i, -1)} title="Subir"><Icon name="up" /></button>
-                      <button className="btn btn-sm" disabled={i === draft.exercises.length - 1} onClick={() => moveExercise(i, 1)} title="Descer"><Icon name="down" /></button>
-                    </div>
-                    <button className="btn btn-sm" onClick={() => openEditExercise(i)} title="Editar"><Icon name="edit" /></button>
-                    <button className="btn btn-sm btn-danger" onClick={() => removeExercise(i)} title="Remover"><Icon name="trash" /></button>
-                  </div>
+            groupBlocks(draft.exercises).map((blk, bi, blks) => {
+              const arrows = (
+                <div className="reorder-btns">
+                  <button className="btn btn-sm" disabled={bi === 0} onClick={() => moveBlock(bi, -1)} title="Subir"><Icon name="up" /></button>
+                  <button className="btn btn-sm" disabled={bi === blks.length - 1} onClick={() => moveBlock(bi, 1)} title="Descer"><Icon name="down" /></button>
                 </div>
-                {ex.notes ? <div className="meta">{ex.notes}</div> : null}
-              </div>
-            ))
+              );
+              const isBi = blk.idxs.length > 1;
+              const rows = blk.idxs.map((i) => {
+                const ex = draft.exercises[i];
+                return (
+                  <div className="ex-row" key={ex.id}>
+                    <div className="top">
+                      <div>
+                        <strong>{ex.name}</strong>
+                        <div className="meta">{ex.muscleGroup} · {plannedSummary(ex.plannedSets)}</div>
+                      </div>
+                      <div className="row">
+                        {!isBi && arrows}
+                        <button className="btn btn-sm" onClick={() => openEditExercise(i)} title="Editar"><Icon name="edit" /></button>
+                        <button className="btn btn-sm btn-danger" onClick={() => removeExercise(i)} title="Remover"><Icon name="trash" /></button>
+                      </div>
+                    </div>
+                    {ex.notes ? <div className="meta">{ex.notes}</div> : null}
+                  </div>
+                );
+              });
+              return isBi ? <Biset key={blk.key} right={<div className="row" style={{ gap: 6 }}>
+                <button className="btn btn-sm" disabled={bi === 0} onClick={() => moveBlock(bi, -1)} title="Subir bi-set"><Icon name="up" /></button>
+                <button className="btn btn-sm" disabled={bi === blks.length - 1} onClick={() => moveBlock(bi, 1)} title="Descer bi-set"><Icon name="down" /></button>
+              </div>}>{rows}</Biset> : rows;
+            })
           )}
 
           <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={saveWorkout}>Salvar treino</button>
         </Modal>
       )}
 
+      {typeModal && (
+        <Modal onClose={() => setTypeModal(false)}>
+          <div className="modal-head"><h2>Adicionar exercício</h2><button className="icon-btn" onClick={() => setTypeModal(false)} aria-label="Fechar"><Icon name="x" /></button></div>
+          <p className="faint">Que tipo de exercício você vai adicionar?</p>
+          <div className="grid" style={{ gap: 10 }}>
+            <button className="list-item type-choice" onClick={() => { setTypeModal(false); openNewExercise(); }}>
+              <Icon name="dumbbell" size={22} />
+              <div className="main"><h3>Simples</h3><div className="faint">Um exercício, séries normais.</div></div>
+            </button>
+            <button className="list-item type-choice" onClick={() => { setTypeModal(false); openNewExercise(uid(), 1); }}>
+              <Icon name="link" size={22} />
+              <div className="main"><h3>Bi-set</h3><div className="faint">Dois exercícios agrupados, feitos em sequência.</div></div>
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {draft && exDraft && (
         <Modal onClose={() => setExDraft(null)}>
-          <div className="modal-head"><h2>{exDraft.index != null ? 'Editar exercício' : 'Novo exercício'}</h2><button className="icon-btn" onClick={() => setExDraft(null)} aria-label="Fechar"><Icon name="x" /></button></div>
+          <div className="modal-head"><h2>{exDraft.index != null ? 'Editar exercício' : exDraft.biStep ? 'Bi-set · exercício ' + exDraft.biStep + ' de 2' : 'Novo exercício'}</h2><button className="icon-btn" onClick={() => setExDraft(null)} aria-label="Fechar"><Icon name="x" /></button></div>
           <div className="field"><label>Nome</label><input value={exDraft.name} onChange={(e) => setExDraft({ ...exDraft, name: e.target.value })} placeholder="Ex: Supino reto" /></div>
           <div className="field">
             <label>Grupo muscular</label>

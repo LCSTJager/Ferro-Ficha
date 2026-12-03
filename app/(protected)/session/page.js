@@ -9,6 +9,8 @@ import { confirmDialog } from '@/lib/confirm';
 import { refreshMyStats } from '@/lib/profile';
 import { findNewRecords } from '@/lib/achievements';
 import CelebrationCard from '@/components/CelebrationCard';
+import Biset from '@/components/Biset';
+import { groupBlocks } from '@/lib/biset';
 import {
   fmtDuration, loadActiveSession, saveActiveSession, clearActiveSession,
   calcSessionVolume, plannedSummary, uid, MUSCLE_GROUPS,
@@ -203,6 +205,24 @@ export default function SessionPage() {
     setAdhoc({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
   }
 
+  // Descarta a sessão em andamento sem gravar nada no histórico
+  async function cancelSession() {
+    const registered = session.exercises.some((ex) => ex.sets.some((x) => x.done || (x.weight !== '' && x.weight != null) || (x.reps !== '' && x.reps != null)));
+    const ok = await confirmDialog({
+      title: 'Cancelar este treino?',
+      message: registered
+        ? 'O treino não será salvo e tudo o que você registrou nele será descartado. Essa ação não pode ser desfeita.'
+        : 'O treino em andamento será descartado. Nada foi registrado nele ainda.',
+      confirmLabel: 'Descartar treino',
+      cancelLabel: 'Continuar treinando',
+    });
+    if (!ok) return;
+    createdWorkoutRef.current = null;
+    clearActiveSession();
+    toast('Treino cancelado. Nada foi salvo.');
+    router.push('/dashboard');
+  }
+
   // Antes de abrir o fechamento: avisa sobre exercícios sem reps ou não marcados como feitos
   async function requestFinish() {
     const problems = [];
@@ -326,12 +346,7 @@ export default function SessionPage() {
   const inSessionNames = new Set(session.exercises.map((e) => normName(e.name)));
 
   // agrupa exercícios vizinhos com o mesmo groupId (bi-set); a lista continua plana
-  const blocks = [];
-  session.exercises.forEach((ex, i) => {
-    const last = blocks[blocks.length - 1];
-    if (ex.groupId && last && last.groupId === ex.groupId) last.idxs.push(i);
-    else blocks.push({ key: ex.groupId ? 'g' + ex.groupId + i : 'e' + i, groupId: ex.groupId, idxs: [i] });
-  });
+  const blocks = groupBlocks(session.exercises);
   const hasHint = (x) => (x.weightPlaceholder !== '' && x.weightPlaceholder != null) || (x.repsPlaceholder !== '' && x.repsPlaceholder != null);
 
   function renderExercise(ex, ei) {
@@ -386,16 +401,16 @@ export default function SessionPage() {
           <button className="btn" onClick={() => setAddModal('type')}>+ Adicionar exercício</button>
           <button className="btn btn-danger" onClick={requestFinish}>Finalizar treino</button>
         </div>
+        <button className="btn btn-sm btn-ghost" style={{ marginTop: 10 }} onClick={cancelSession}>Cancelar treino (não salvar)</button>
       </div>
 
       {!session.exercises.length ? (
         <div className="empty"><div className="big"><Icon name="dumbbell" size={38} /></div>Nenhum exercício ainda. Use "+ Adicionar exercício" acima.</div>
       ) : (
         blocks.map((blk) => blk.idxs.length > 1 ? (
-          <div className="biset" key={blk.key}>
-            <div className="biset-label"><Icon name="link" size={13} /> Bi-set</div>
+          <Biset key={blk.key}>
             {blk.idxs.map((ei) => renderExercise(session.exercises[ei], ei))}
-          </div>
+          </Biset>
         ) : renderExercise(session.exercises[blk.idxs[0]], blk.idxs[0]))
       )}
 
