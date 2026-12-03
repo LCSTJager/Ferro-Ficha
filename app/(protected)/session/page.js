@@ -23,7 +23,9 @@ export default function SessionPage() {
   const [gyms, setGyms] = useState([]);
   const [library, setLibrary] = useState([]); // exercícios das fichas + os já feitos em sessões anteriores (inclui avulsos)
   const [history, setHistory] = useState(new Map()); // última ocorrência de cada exercício, por nome
-  const [addModal, setAddModal] = useState(false);
+  const [addModal, setAddModal] = useState(null); // null | 'type' | 'pick'
+  const [addKind, setAddKind] = useState('simple'); // 'simple' | 'biset'
+  const [picked, setPicked] = useState([]); // exercícios escolhidos para o bi-set (já no formato da sessão)
   const [adhoc, setAdhoc] = useState({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
   const [finishModal, setFinishModal] = useState(false);
   const [finishForm, setFinishForm] = useState({ rating: 8, energy: 7, feeling: '', gymId: '', notes: '', saveAsWorkout: false, workoutName: '' });
@@ -34,6 +36,8 @@ export default function SessionPage() {
 
   useEffect(() => {
     const s = loadActiveSession();
+    // sessões iniciadas antes do "feito por série": o exercício marcado vale para todas as séries
+    s?.exercises?.forEach((ex) => ex.sets?.forEach((set) => { if (set.done === undefined) set.done = !!ex.completed; }));
     setSession(s);
     loadSupport();
   }, []);
@@ -101,12 +105,16 @@ export default function SessionPage() {
       weightPlaceholder: last ? (last.weight !== '' ? last.weight : last.weightPlaceholder) : '',
       repsPlaceholder: last ? (last.reps !== '' ? last.reps : last.repsPlaceholder) : '',
       notes: '',
+      done: false,
     });
+    next.exercises[ei].completed = false;
     persist(next);
   }
   function removeSet(ei) {
     const next = structuredClone(session);
-    next.exercises[ei].sets.pop();
+    const ex = next.exercises[ei];
+    ex.sets.pop();
+    ex.completed = ex.sets.length > 0 && ex.sets.every((x) => x.done);
     persist(next);
   }
   // Preenche um campo (ou a série inteira) com o valor mostrado como dica —
@@ -126,9 +134,21 @@ export default function SessionPage() {
     });
     persist(next);
   }
-  function toggleDone(ei, val) {
+  // "feito" de uma série; o exercício fica feito quando todas as séries estão feitas
+  function toggleSetDone(ei, si) {
     const next = structuredClone(session);
-    next.exercises[ei].completed = val;
+    const ex = next.exercises[ei];
+    ex.sets[si].done = !ex.sets[si].done;
+    ex.completed = ex.sets.every((x) => x.done);
+    persist(next);
+  }
+  // botão geral do exercício: marca todas as séries; se já estavam todas feitas, desmarca
+  function toggleExerciseDone(ei) {
+    const next = structuredClone(session);
+    const ex = next.exercises[ei];
+    const all = !ex.sets.every((x) => x.done);
+    ex.sets.forEach((x) => { x.done = all; });
+    ex.completed = all;
     persist(next);
   }
   async function removeExerciseFromSession(ei) {
@@ -137,36 +157,71 @@ export default function SessionPage() {
     next.exercises.splice(ei, 1);
     persist(next);
   }
-  function addLibraryExercise(e) {
+  function buildLibraryEx(e) {
     const plannedSets = e.plannedSets || [];
-    const next = structuredClone(session);
-    next.exercises.push({
+    return {
       exerciseId: e.id, name: e.name, muscleGroup: e.muscleGroup,
       plannedSummary: e.fromHistory ? '' : plannedSummary(plannedSets),
       completed: false,
       sets: buildSetsWithPlaceholders(plannedSets, history.get(normName(e.name))?.sets),
-    });
-    persist(next);
-    setAddModal(false);
-    toast('Exercício adicionado à sessão.', 'success');
+    };
   }
-  function addAdhocExercise() {
-    if (!adhoc.name.trim()) { toast('Dê um nome ao exercício.', 'error'); return; }
+  function buildAdhocEx() {
     const sets = parseInt(adhoc.sets) || 1;
     const reps = parseInt(adhoc.reps) || 1;
-    const next = structuredClone(session);
     const planned = Array.from({ length: sets }, () => ({ reps, weight: '' }));
-    next.exercises.push({
+    return {
       exerciseId: uid(), name: adhoc.name.trim(), muscleGroup: adhoc.muscleGroup,
       plannedSummary: plannedSummary(planned),
       completed: false,
       // se o nome já foi usado antes, as cargas da última vez entram como placeholder
       sets: buildSetsWithPlaceholders(planned, history.get(normName(adhoc.name))?.sets),
-    });
+    };
+  }
+  function closeAdd() { setAddModal(null); setPicked([]); setAddKind('simple'); }
+  function startAdd(kind) { setAddKind(kind); setPicked([]); setAddModal('pick'); }
+
+  function commitExercises(list, isBiset) {
+    const next = structuredClone(session);
+    const groupId = isBiset ? uid() : undefined;
+    list.forEach((ex) => next.exercises.push(isBiset ? { ...ex, groupId } : ex));
     persist(next);
-    setAddModal(false);
+    closeAdd();
     setAdhoc({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
-    toast('Exercício avulso adicionado.', 'success');
+    toast(isBiset ? 'Bi-set adicionado à sessão.' : 'Exercício adicionado à sessão.', 'success');
+  }
+  function pickLibrary(e) {
+    if (addKind === 'simple') { commitExercises([buildLibraryEx(e)], false); return; }
+    const key = normName(e.name);
+    setPicked((p) => (p.some((x) => normName(x.name) === key) ? p.filter((x) => normName(x.name) !== key) : p.length < 2 ? [...p, buildLibraryEx(e)] : p));
+  }
+  function pickAdhoc() {
+    if (!adhoc.name.trim()) { toast('Dê um nome ao exercício.', 'error'); return; }
+    if (addKind === 'simple') { commitExercises([buildAdhocEx()], false); return; }
+    if (picked.length >= 2) { toast('O bi-set já tem 2 exercícios. Remova um para trocar.', 'error'); return; }
+    setPicked((p) => [...p, buildAdhocEx()]);
+    setAdhoc({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
+  }
+
+  // Antes de abrir o fechamento: avisa sobre exercícios sem reps ou não marcados como feitos
+  async function requestFinish() {
+    const problems = [];
+    session.exercises.forEach((ex) => {
+      const noReps = ex.sets.some((x) => x.reps === '' || x.reps == null || Number(x.reps) === 0);
+      const notDone = !ex.sets.length || !ex.sets.every((x) => x.done);
+      if (noReps || notDone) problems.push({ name: ex.name, noReps, notDone });
+    });
+    if (problems.length) {
+      const list = problems.slice(0, 6).map((p) => '• ' + p.name + ' (' + [p.noReps && 'sem repetições', p.notDone && 'não marcado como feito'].filter(Boolean).join(' e ') + ')').join('\n');
+      const more = problems.length > 6 ? '\n• e mais ' + (problems.length - 6) + '...' : '';
+      const ok = await confirmDialog({
+        title: 'Finalizar assim mesmo?',
+        message: 'Algumas séries estão incompletas e o volume só conta o que tem peso e repetições:\n' + list + more,
+        confirmLabel: 'Finalizar mesmo assim',
+      });
+      if (!ok) return;
+    }
+    setFinishModal(true);
   }
 
   async function finalize() {
@@ -196,6 +251,7 @@ export default function SessionPage() {
             id: uid(),
             name: ex.name,
             muscleGroup: ex.muscleGroup,
+            groupId: ex.groupId,
             notes: '',
             plannedSets: ex.sets.map((s) => ({
               reps: s.reps !== '' && s.reps != null ? s.reps : (s.repsPlaceholder !== '' && s.repsPlaceholder != null ? s.repsPlaceholder : 10),
@@ -269,68 +325,124 @@ export default function SessionPage() {
 
   const inSessionNames = new Set(session.exercises.map((e) => normName(e.name)));
 
+  // agrupa exercícios vizinhos com o mesmo groupId (bi-set); a lista continua plana
+  const blocks = [];
+  session.exercises.forEach((ex, i) => {
+    const last = blocks[blocks.length - 1];
+    if (ex.groupId && last && last.groupId === ex.groupId) last.idxs.push(i);
+    else blocks.push({ key: ex.groupId ? 'g' + ex.groupId + i : 'e' + i, groupId: ex.groupId, idxs: [i] });
+  });
+  const hasHint = (x) => (x.weightPlaceholder !== '' && x.weightPlaceholder != null) || (x.repsPlaceholder !== '' && x.repsPlaceholder != null);
+
+  function renderExercise(ex, ei) {
+    const allDone = ex.sets.length > 0 && ex.sets.every((x) => x.done);
+    const doneCount = ex.sets.filter((x) => x.done).length;
+    return (
+      <div className={'ex-card' + (allDone ? ' done' : '')} key={ei}>
+        <div className="head">
+          <div className="ex-title">
+            <strong>{ex.name}</strong>
+            <div className="planned">{ex.muscleGroup}{ex.plannedSummary ? ' · planejado ' + ex.plannedSummary : ''}</div>
+          </div>
+          <div className="ex-actions">
+            {ex.sets.some(hasHint) && (
+              <button className="btn btn-sm" title="Preencher tudo com os valores da última vez" onClick={() => fillAllSetsFromPlaceholder(ei)}>Usar anteriores</button>
+            )}
+            <button className={'btn btn-sm done-all' + (allDone ? ' on' : '')} title="Marcar todas as séries como feitas" onClick={() => toggleExerciseDone(ei)}>
+              <Icon name="check" size={14} /> {allDone ? 'Feito' : 'Tudo feito'}{!allDone && doneCount > 0 ? ' (' + doneCount + '/' + ex.sets.length + ')' : ''}
+            </button>
+            <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}><Icon name="trash" /></button>
+          </div>
+        </div>
+        <div className="set-row set-head"><span>#</span><span>Peso (kg)</span><span>Reps</span><span>Obs.</span><span></span><span></span></div>
+        {ex.sets.map((set, si) => (
+          <div className={'set-row' + (set.done ? ' set-done' : '')} key={si}>
+            <span>{set.setNumber}</span>
+            <input type="number" step="0.5" value={set.weight} placeholder={set.weightPlaceholder !== '' && set.weightPlaceholder != null ? String(set.weightPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'weight', e.target.value)} />
+            <input type="number" value={set.reps} placeholder={set.repsPlaceholder !== '' && set.repsPlaceholder != null ? String(set.repsPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'reps', e.target.value)} />
+            <input type="text" value={set.notes} onChange={(e) => updateSet(ei, si, 'notes', e.target.value)} />
+            {hasHint(set) ? (
+              <button className="btn btn-sm set-btn" title="Usar valor da última vez" onClick={() => fillSetFromPlaceholder(ei, si)}><Icon name="undo" size={14} /></button>
+            ) : <span></span>}
+            <button className={'set-check' + (set.done ? ' on' : '')} aria-pressed={!!set.done} aria-label={set.done ? 'Série feita (toque para desmarcar)' : 'Marcar série como feita'} onClick={() => toggleSetDone(ei, si)}>
+              <Icon name="check" size={16} />
+            </button>
+          </div>
+        ))}
+        <div className="row" style={{ marginTop: 8 }}>
+          <button className="btn btn-sm" onClick={() => addSet(ei)}>+ Série</button>
+          {ex.sets.length > 1 && <button className="btn btn-sm btn-ghost" onClick={() => removeSet(ei)}>- Série</button>}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="card timer-box" style={{ marginBottom: 16 }}>
         <div className="faint">{session.workoutName}</div>
         <div className="t">{fmtDuration(elapsed)}</div>
         <div className="row" style={{ justifyContent: 'center', gap: 8, marginTop: 8 }}>
-          <button className="btn" onClick={() => setAddModal(true)}>+ Adicionar exercício</button>
-          <button className="btn btn-danger" onClick={() => setFinishModal(true)}>Finalizar treino</button>
+          <button className="btn" onClick={() => setAddModal('type')}>+ Adicionar exercício</button>
+          <button className="btn btn-danger" onClick={requestFinish}>Finalizar treino</button>
         </div>
       </div>
 
       {!session.exercises.length ? (
         <div className="empty"><div className="big"><Icon name="dumbbell" size={38} /></div>Nenhum exercício ainda. Use "+ Adicionar exercício" acima.</div>
       ) : (
-        session.exercises.map((ex, ei) => (
-          <div className={'ex-card' + (ex.completed ? ' done' : '')} key={ei}>
-            <div className="head">
-              <div>
-                <strong>{ex.name}</strong>
-                <div className="planned">{ex.muscleGroup}{ex.plannedSummary ? ' · planejado ' + ex.plannedSummary : ''}</div>
-              </div>
-              <div className="row" style={{ gap: 8 }}>
-                {ex.sets.some((s) => (s.weightPlaceholder !== '' && s.weightPlaceholder != null) || (s.repsPlaceholder !== '' && s.repsPlaceholder != null)) && (
-                  <button className="btn btn-sm" title="Preencher tudo com os valores da última vez" onClick={() => fillAllSetsFromPlaceholder(ei)}>Usar anteriores</button>
-                )}
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, textTransform: 'none', fontSize: 12 }}>
-                  <input type="checkbox" style={{ width: 'auto' }} checked={ex.completed} onChange={(e) => toggleDone(ei, e.target.checked)} /> feito
-                </label>
-                <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}><Icon name="trash" /></button>
-              </div>
-            </div>
-            <div className="set-row" style={{ gridTemplateColumns: '28px 1fr 1fr 1fr 30px' }}><span>#</span><span>Peso (kg)</span><span>Reps</span><span>Obs.</span><span></span></div>
-            {ex.sets.map((set, si) => (
-              <div className="set-row" key={si} style={{ gridTemplateColumns: '28px 1fr 1fr 1fr 30px' }}>
-                <span>{set.setNumber}</span>
-                <input type="number" step="0.5" value={set.weight} placeholder={set.weightPlaceholder !== '' && set.weightPlaceholder != null ? String(set.weightPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'weight', e.target.value)} />
-                <input type="number" value={set.reps} placeholder={set.repsPlaceholder !== '' && set.repsPlaceholder != null ? String(set.repsPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'reps', e.target.value)} />
-                <input type="text" value={set.notes} onChange={(e) => updateSet(ei, si, 'notes', e.target.value)} />
-                {((set.weightPlaceholder !== '' && set.weightPlaceholder != null) || (set.repsPlaceholder !== '' && set.repsPlaceholder != null)) ? (
-                  <button className="btn btn-sm" title="Usar valor da última vez" onClick={() => fillSetFromPlaceholder(ei, si)}><Icon name="undo" size={14} /></button>
-                ) : <span></span>}
-              </div>
-            ))}
-            <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn btn-sm" onClick={() => addSet(ei)}>+ Série</button>
-              {ex.sets.length > 1 && <button className="btn btn-sm btn-ghost" onClick={() => removeSet(ei)}>- Série</button>}
-            </div>
+        blocks.map((blk) => blk.idxs.length > 1 ? (
+          <div className="biset" key={blk.key}>
+            <div className="biset-label"><Icon name="link" size={13} /> Bi-set</div>
+            {blk.idxs.map((ei) => renderExercise(session.exercises[ei], ei))}
           </div>
-        ))
+        ) : renderExercise(session.exercises[blk.idxs[0]], blk.idxs[0]))
       )}
 
-      {addModal && (
-        <Modal onClose={() => setAddModal(false)}>
-          <div className="modal-head"><h2>Adicionar exercício</h2><button className="icon-btn" onClick={() => setAddModal(false)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <p className="faint">Escolha um exercício de outra ficha ou crie um avulso, só para este treino.</p>
-          <div className="grid" style={{ gap: 8, maxHeight: 280, overflowY: 'auto', marginBottom: 14 }}>
+      {addModal === 'type' && (
+        <Modal onClose={closeAdd}>
+          <div className="modal-head"><h2>Adicionar exercício</h2><button className="icon-btn" onClick={closeAdd} aria-label="Fechar"><Icon name="x" /></button></div>
+          <p className="faint">Que tipo de exercício você vai adicionar?</p>
+          <div className="grid" style={{ gap: 10 }}>
+            <button className="list-item type-choice" onClick={() => startAdd('simple')}>
+              <Icon name="dumbbell" size={22} />
+              <div className="main"><h3>Simples</h3><div className="faint">Um exercício, séries normais.</div></div>
+            </button>
+            <button className="list-item type-choice" onClick={() => startAdd('biset')}>
+              <Icon name="link" size={22} />
+              <div className="main"><h3>Bi-set</h3><div className="faint">Dois exercícios agrupados, feitos em sequência.</div></div>
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {addModal === 'pick' && (
+        <Modal onClose={closeAdd}>
+          <div className="modal-head">
+            <button className="icon-btn" onClick={() => { setPicked([]); setAddModal('type'); }} aria-label="Voltar"><Icon name="back" /></button>
+            <h2>{addKind === 'biset' ? 'Montar bi-set' : 'Adicionar exercício'}</h2>
+            <button className="icon-btn" onClick={closeAdd} aria-label="Fechar"><Icon name="x" /></button>
+          </div>
+          <p className="faint">{addKind === 'biset' ? 'Escolha 2 exercícios (de fichas, de treinos anteriores ou avulsos).' : 'Escolha um exercício de outra ficha ou crie um avulso, só para este treino.'}</p>
+          {addKind === 'biset' && (
+            <div className="biset-picked">
+              {[0, 1].map((i) => (
+                <div key={i} className={'chip' + (picked[i] ? ' on' : '')}>
+                  <span className="n">{i + 1}</span>{picked[i] ? picked[i].name : 'escolha o ' + (i === 0 ? 'primeiro' : 'segundo')}
+                  {picked[i] && <button aria-label="Remover" onClick={() => setPicked((p) => p.filter((_, j) => j !== i))}><Icon name="x" size={12} /></button>}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="grid" style={{ gap: 8, maxHeight: 260, overflowY: 'auto', marginBottom: 14 }}>
             {library.length ? library.map((e) => {
-              const already = inSessionNames.has(normName(e.name));
+              const key = normName(e.name);
+              const already = inSessionNames.has(key);
+              const sel = picked.some((x) => normName(x.name) === key);
               return (
-                <div key={e.key || e.id} className="list-item" style={{ cursor: already ? 'default' : 'pointer', opacity: already ? 0.45 : 1 }} onClick={() => !already && addLibraryExercise(e)}>
+                <div key={e.key || e.id} className={'list-item' + (sel ? ' selected' : '')} style={{ cursor: already ? 'default' : 'pointer', opacity: already ? 0.45 : 1 }} onClick={() => !already && pickLibrary(e)}>
                   <div className="main"><h3>{e.name}</h3><div className="faint">{e.muscleGroup}{e.fromHistory ? ' · avulso de treino anterior' : ''}</div></div>
-                  {already ? <span className="tag">já na sessão</span> : <Icon name="plus" size={16} />}
+                  {already ? <span className="tag">já na sessão</span> : sel ? <Icon name="check" size={16} /> : <Icon name="plus" size={16} />}
                 </div>
               );
             }) : <div className="faint">Nenhum exercício cadastrado em fichas ainda.</div>}
@@ -347,7 +459,12 @@ export default function SessionPage() {
             <div className="field"><label>Séries</label><input type="number" min="1" value={adhoc.sets} onChange={(e) => setAdhoc({ ...adhoc, sets: e.target.value })} /></div>
             <div className="field"><label>Repetições</label><input type="number" min="1" value={adhoc.reps} onChange={(e) => setAdhoc({ ...adhoc, reps: e.target.value })} /></div>
           </div>
-          <button className="btn btn-primary btn-block" onClick={addAdhocExercise}>Adicionar avulso à sessão</button>
+          <button className={'btn btn-block' + (addKind === 'biset' ? '' : ' btn-primary')} onClick={pickAdhoc}>{addKind === 'biset' ? 'Usar este avulso no bi-set' : 'Adicionar avulso à sessão'}</button>
+          {addKind === 'biset' && (
+            <button className="btn btn-primary btn-block" style={{ marginTop: 10 }} disabled={picked.length !== 2} onClick={() => commitExercises(picked, true)}>
+              {picked.length === 2 ? 'Criar bi-set' : 'Escolha 2 exercícios (' + picked.length + '/2)'}
+            </button>
+          )}
         </Modal>
       )}
 

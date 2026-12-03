@@ -91,6 +91,7 @@ export default function DashboardPage() {
             exerciseId: e.id,
             name: e.name,
             muscleGroup: e.muscleGroup,
+            groupId: e.groupId,
             plannedSummary: plannedSummary(plannedSets),
             completed: false,
             sets: buildSetsWithPlaceholders(plannedSets, lastSets),
