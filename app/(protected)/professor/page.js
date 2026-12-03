@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Icon from '@/components/Icon';
+import { SkeletonRows } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
 import Modal from '@/components/Modal';
 import SessionComments from '@/components/SessionComments';
@@ -92,7 +93,7 @@ function StudentsHome({ supabase, meId }) {
       </div>
 
       <div className="section-title"><h2>Alunos</h2></div>
-      {loading ? <div className="empty">Carregando...</div> : !active.length ? (
+      {loading ? <SkeletonRows rows={3} avatar /> : !active.length ? (
         <div className="empty"><div className="big"><Icon name="users" size={38} /></div>Nenhum aluno ainda. Convide alguém acima.</div>
       ) : (
         <div className="grid" style={{ gap: 8, marginBottom: 14 }}>
@@ -184,7 +185,7 @@ function StudentView({ supabase, studentId }) {
     load();
   }
 
-  if (loading) return <div className="empty">Carregando...</div>;
+  if (loading) return <SkeletonRows rows={3} avatar />;
 
   return (
     <div>
@@ -278,14 +279,14 @@ function ProfessorInner() {
 
   useEffect(() => {
     (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      const meId = auth?.user?.id;
+      const { data: sess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o middleware já valida)
+      const meId = sess?.session?.user?.id;
       const { data } = await supabase.from('teacher_profiles').select('user_id').eq('user_id', meId).maybeSingle();
       setState({ loading: false, meId, teacher: !!data });
     })();
   }, []);
 
-  if (state.loading) return <div className="empty">Carregando...</div>;
+  if (state.loading) return <SkeletonRows rows={3} avatar />;
   if (!state.teacher) {
     return <div className="empty"><div className="big"><Icon name="users" size={38} /></div>Esta área é só para professores.</div>;
   }
@@ -294,7 +295,7 @@ function ProfessorInner() {
 
 export default function ProfessorPage() {
   return (
-    <Suspense fallback={<div className="empty">Carregando...</div>}>
+    <Suspense fallback={<SkeletonRows rows={3} avatar />}>
       <ProfessorInner />
     </Suspense>
   );

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
+import { clearCache } from '@/lib/cache';
 import { createClient } from '@/lib/supabase/client';
 import Toaster from '@/components/Toaster';
 import ConfirmHost from '@/components/ConfirmHost';
@@ -53,6 +54,7 @@ export default function ProtectedLayout({ children }) {
 
   async function signOut() {
     await supabase.auth.signOut();
+    clearCache();
     router.push('/login');
     router.refresh();
   }

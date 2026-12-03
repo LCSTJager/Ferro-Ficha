@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { peek, put } from '@/lib/cache';
+import { SkeletonRows } from '@/components/Skeleton';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
@@ -8,17 +10,19 @@ import { confirmDialog } from '@/lib/confirm';
 
 export default function GymsPage() {
   const supabase = createClient();
-  const [gyms, setGyms] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cached = peek('gyms');
+  const [gyms, setGyms] = useState(cached || []);
+  const [loading, setLoading] = useState(!cached);
   const [modal, setModal] = useState(null); // {id?, name, city, notes}
 
   useEffect(() => { load(); }, []);
 
   async function load() {
-    setLoading(true);
+    if (!peek('gyms')) setLoading(true);
     const { data, error } = await supabase.from('gyms').select('*').order('name');
     if (error) toast('Erro ao carregar academias.', 'error');
     setGyms(data || []);
+    if (!error) put('gyms', data || []);
     setLoading(false);
   }
 
@@ -52,7 +56,7 @@ export default function GymsPage() {
     <div>
       <div className="section-title"><h2>Academias</h2><button className="btn btn-primary" onClick={openNew}>+ Nova academia</button></div>
       {loading ? (
-        <div className="empty">Carregando...</div>
+        <SkeletonRows rows={3} />
       ) : !gyms.length ? (
         <div className="empty"><div className="big"><Icon name="building" size={38} /></div>Nenhuma academia cadastrada.</div>
       ) : (

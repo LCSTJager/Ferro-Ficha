@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import { SkeletonProfile, SkeletonRows } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
 import Modal from '@/components/Modal';
 import ProfileCard from '@/components/ProfileCard';
@@ -56,7 +57,7 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
     return () => { alive = false; };
   }, [userId]);
 
-  if (data === null) return <div className="empty">Carregando...</div>;
+  if (data === null) return <SkeletonProfile />;
   if (data === false) return <div className="empty">Perfil indisponível.</div>;
 
   const { profile } = data;
@@ -128,7 +129,7 @@ function ListScreen({ supabase, meId, hasProfile, userId, kind, push, onChanged 
     onChanged?.();
   }
 
-  if (rows === null) return <div className="empty">Carregando...</div>;
+  if (rows === null) return <SkeletonRows rows={4} avatar />;
   if (!rows.length) {
     const mine = userId === meId;
     return (

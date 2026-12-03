@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { peek, put } from '@/lib/cache';
+import { SkeletonRows } from '@/components/Skeleton';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
@@ -10,17 +12,18 @@ import { fmtDate, fmtDateTime, fmtDuration, calcSessionVolume } from '@/lib/util
 
 export default function HistoryPage() {
   const supabase = createClient();
-  const [sessions, setSessions] = useState([]);
-  const [gyms, setGyms] = useState([]);
-  const [workouts, setWorkouts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cached = peek('history');
+  const [sessions, setSessions] = useState(cached?.sessions || []);
+  const [gyms, setGyms] = useState(cached?.gyms || []);
+  const [workouts, setWorkouts] = useState(cached?.workouts || []);
+  const [loading, setLoading] = useState(!cached);
   const [filters, setFilters] = useState({ date: '', gymId: '', workoutId: '' });
   const [detail, setDetail] = useState(null);
 
   useEffect(() => { load(); }, []);
 
   async function load() {
-    setLoading(true);
+    if (!peek('history')) setLoading(true);
     const [{ data: s }, { data: g }, { data: w }] = await Promise.all([
       supabase.from('sessions').select('*').order('start_time', { ascending: false }),
       supabase.from('gyms').select('id,name'),
@@ -29,6 +32,7 @@ export default function HistoryPage() {
     setSessions(s || []);
     setGyms(g || []);
     setWorkouts(w || []);
+    put('history', { sessions: s || [], gyms: g || [], workouts: w || [] });
     setLoading(false);
   }
 
@@ -65,7 +69,7 @@ export default function HistoryPage() {
       </div>
 
       {loading ? (
-        <div className="empty">Carregando...</div>
+        <SkeletonRows rows={5} />
       ) : !filtered.length ? (
         <div className="empty"><div className="big"><Icon name="clock" size={38} /></div>Nenhuma sessão encontrada.</div>
       ) : (

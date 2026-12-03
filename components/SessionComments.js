@@ -21,8 +21,8 @@ export default function SessionComments({ sessionId, isOwner }) {
 
   async function load() {
     setLoading(true);
-    const { data: auth } = await supabase.auth.getUser();
-    setMeId(auth?.user?.id || null);
+    const { data: sess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o middleware já valida)
+    setMeId(sess?.session?.user?.id || null);
     const { data, error } = await supabase.from('session_comments').select('*').eq('session_id', sessionId).order('created_at', { ascending: true });
     if (error) { toast('Erro ao carregar comentários: ' + error.message, 'error'); setLoading(false); return; }
     setComments(data || []);

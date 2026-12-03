@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
+import { SkeletonStats, SkeletonChart } from '@/components/Skeleton';
 import { createClient } from '@/lib/supabase/client';
 import ChartCanvas from '@/components/ChartCanvas';
 import { drawBarChart, drawLineChart } from '@/lib/charts';
@@ -111,7 +112,7 @@ export default function StatsPage() {
     toast('Gráfico excluído.');
   }
 
-  if (loading) return <div className="empty">Carregando...</div>;
+  if (loading) return <div><div className="section-title"><h2>Estatísticas</h2></div><SkeletonStats count={3} /><div style={{ height: 14 }} /><SkeletonChart /></div>;
   if (!sessions.length) {
     return (
       <div>

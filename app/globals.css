@@ -269,3 +269,10 @@ nav.tabs button:hover{color:var(--text);}
 .follow-counts button{background:none;border:none;color:var(--text-dim);font-size:13px;padding:4px 2px;cursor:pointer;}
 .follow-counts button b{color:var(--text);font-size:15px;margin-right:3px;}
 .follow-counts button:hover{color:var(--accent);}
+
+/* esqueletos de carregamento */
+.sk{display:block;background:linear-gradient(90deg,var(--surface2) 0%,var(--border) 50%,var(--surface2) 100%);background-size:200% 100%;animation:ff-shimmer 1.4s ease-in-out infinite;}
+.sk-item{pointer-events:none;}
+.sk-item:hover{transform:none;border-color:var(--border);box-shadow:none;}
+@keyframes ff-shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none;}}
