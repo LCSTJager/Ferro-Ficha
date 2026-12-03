@@ -298,7 +298,9 @@ nav.tabs button:hover{color:var(--text);}
 .biset{border:1.5px solid var(--accent);border-radius:calc(var(--radius) + 4px);padding:8px;margin-bottom:12px;background:rgba(242,183,5,.05);}
 .biset .ex-card{margin-bottom:8px;}
 .biset .ex-card:last-child{margin-bottom:0;}
-.biset-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:2px 4px 8px;}
+.biset-label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:2px 4px 8px;}
+.biset-label > span:first-child{display:inline-flex;align-items:center;gap:6px;}
+.biset .ex-row{margin-bottom:6px;}
 .biset-picked{display:grid;gap:6px;margin-bottom:12px;}
 .biset-picked .chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px dashed var(--border);border-radius:10px;font-size:13px;color:var(--text-faint);}
 .biset-picked .chip.on{border:1px solid var(--accent);color:var(--text);}

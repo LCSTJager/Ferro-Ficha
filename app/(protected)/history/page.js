@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { peek, put } from '@/lib/cache';
 import { SkeletonRows } from '@/components/Skeleton';
 import Icon from '@/components/Icon';
+import Biset from '@/components/Biset';
+import { groupBlocks } from '@/lib/biset';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import SessionComments from '@/components/SessionComments';
@@ -100,12 +102,15 @@ export default function HistoryPage() {
           </div>
           {detail.feeling ? <div className="faint" style={{ marginBottom: 8 }}>{detail.feeling}</div> : null}
           {detail.notes ? <div className="faint" style={{ marginBottom: 12 }}>{detail.notes}</div> : null}
-          {(detail.exercises || []).map((ex, i) => (
+          {groupBlocks(detail.exercises).map((blk) => {
+            const rows = blk.idxs.map((i) => { const ex = detail.exercises[i]; return (
             <div className="ex-row" key={i}>
               <strong>{ex.name}</strong> <span className="faint">({ex.muscleGroup})</span>
               <div className="meta">{(ex.sets.filter((set) => (set.weight !== '' && set.weight != null) || (set.reps !== '' && set.reps != null)).map((set) => `${set.reps || '—'}x${set.weight || '—'}kg`).join(' · ') || 'sem séries registradas')}</div>
             </div>
-          ))}
+            ); });
+            return blk.idxs.length > 1 ? <Biset key={blk.key}>{rows}</Biset> : rows;
+          })}
           <SessionComments sessionId={detail.id} isOwner />
           <button className="btn btn-danger btn-block" style={{ marginTop: 16 }} onClick={() => remove(detail.id)}>Excluir sessão</button>
         </Modal>
