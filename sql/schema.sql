@@ -484,3 +484,50 @@ end $$;
 
 revoke all on function delete_my_account() from public, anon;
 grant execute on function delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Medidas corporais (dado de saúde: só o dono enxerga)
+-- ---------------------------------------------------------------------------
+create table if not exists body_profile (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  sex text check (sex in ('m','f')),
+  height_cm numeric(4,1) check (height_cm between 100 and 250),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists body_measurements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  measured_on date not null default current_date,
+  weight_kg numeric(4,1) check (weight_kg between 20 and 400),
+  neck numeric(4,1) check (neck between 10 and 250),
+  shoulders numeric(4,1) check (shoulders between 10 and 250),
+  chest numeric(4,1) check (chest between 10 and 250),
+  waist numeric(4,1) check (waist between 10 and 250),
+  hip numeric(4,1) check (hip between 10 and 250),
+  arm_r numeric(4,1) check (arm_r between 10 and 250),
+  arm_l numeric(4,1) check (arm_l between 10 and 250),
+  forearm_r numeric(4,1) check (forearm_r between 10 and 250),
+  forearm_l numeric(4,1) check (forearm_l between 10 and 250),
+  thigh_r numeric(4,1) check (thigh_r between 10 and 250),
+  thigh_l numeric(4,1) check (thigh_l between 10 and 250),
+  calf_r numeric(4,1) check (calf_r between 10 and 250),
+  calf_l numeric(4,1) check (calf_l between 10 and 250),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, measured_on)
+);
+create index if not exists body_measurements_user_date on body_measurements (user_id, measured_on desc);
+
+alter table body_profile enable row level security;
+alter table body_measurements enable row level security;
+
+create policy body_profile_owner on body_profile
+  for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy body_measurements_owner on body_measurements
+  for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+revoke all on body_profile from anon;
+revoke all on body_measurements from anon;

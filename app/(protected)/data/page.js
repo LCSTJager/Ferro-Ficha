@@ -94,14 +94,18 @@ export default function DataPage() {
 
   async function exportJSON() {
     setExporting(true);
-    const [{ data: gyms }, { data: workouts }, { data: sessions }] = await Promise.all([
+    const [{ data: gyms }, { data: workouts }, { data: sessions }, { data: bodyProfile }, { data: bodyRows }] = await Promise.all([
       supabase.from('gyms').select('*'),
       supabase.from('workouts').select('*'),
       supabase.from('sessions').select('*'),
+      supabase.from('body_profile').select('sex,height_cm').maybeSingle(),
+      supabase.from('body_measurements').select('*').order('measured_on'),
     ]);
     const payload = {
       exportedAt: new Date().toISOString(),
       version: 2,
+      bodyProfile: bodyProfile || null,
+      bodyMeasurements: (bodyRows || []).map(({ id, user_id, created_at, updated_at, ...m }) => m),
       gyms: (gyms || []).map((g) => ({ id: g.id, name: g.name, city: g.city, notes: g.notes })),
       workouts: (workouts || []).map((w) => ({ id: w.id, name: w.name, category: w.category, description: w.description, exercises: w.exercises })),
       sessions: (sessions || []).map((s) => ({

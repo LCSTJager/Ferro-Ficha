@@ -8,12 +8,29 @@ import { drawBarChart, drawLineChart } from '@/lib/charts';
 import ChartBuilderModal from '@/components/ChartBuilderModal';
 import TrainingCalendar from '@/components/TrainingCalendar';
 import HBars from '@/components/HBars';
+import BodyTab from '@/components/BodyTab';
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { computeChart, normalizeConfig, describe, METRICS } from '@/lib/chartBuilder';
 import { lastNMonthKeys, monthKey, monthLabel, getCssVar, fmtDate, calcSessionVolume } from '@/lib/utils';
 
 export default function StatsPage() {
+  const [tab, setTab] = useState('treino');
+  const [bodyOpened, setBodyOpened] = useState(false);
+  return (
+    <div>
+      <div className="section-title"><h2>Estatísticas</h2></div>
+      <div className="seg" role="tablist">
+        <button role="tab" aria-selected={tab === 'treino'} className={tab === 'treino' ? 'on' : ''} onClick={() => setTab('treino')}>Treino</button>
+        <button role="tab" aria-selected={tab === 'corpo'} className={tab === 'corpo' ? 'on' : ''} onClick={() => { setTab('corpo'); setBodyOpened(true); }}>Corpo</button>
+      </div>
+      <div hidden={tab !== 'treino'}><TrainingStats /></div>
+      {bodyOpened && <div hidden={tab !== 'corpo'}><BodyTab /></div>}
+    </div>
+  );
+}
+
+function TrainingStats() {
   const supabase = createClient();
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -108,11 +125,10 @@ export default function StatsPage() {
     toast('Gráfico excluído.');
   }
 
-  if (loading) return <div><div className="section-title"><h2>Estatísticas</h2></div><SkeletonStats count={3} /><div style={{ height: 14 }} /><SkeletonChart /></div>;
+  if (loading) return <div><SkeletonStats count={3} /><div style={{ height: 14 }} /><SkeletonChart /></div>;
   if (!sessions.length) {
     return (
       <div>
-        <div className="section-title"><h2>Estatísticas</h2></div>
         <div className="empty"><div className="big"><Icon name="chart" size={38} /></div>Registre alguns treinos para ver suas estatísticas.</div>
       </div>
     );
@@ -120,7 +136,6 @@ export default function StatsPage() {
 
   return (
     <div>
-      <div className="section-title"><h2>Estatísticas</h2></div>
       <div className="grid grid-2" style={{ marginBottom: 14 }}>
         <div className="card chart-card">
           <h3>Dias treinados</h3>
