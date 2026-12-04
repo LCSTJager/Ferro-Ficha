@@ -34,6 +34,7 @@ export default function SessionPage() {
   const [cardioDraft, setCardioDraft] = useState({ name: '', minutes: 20, intensity: 2 });
   const [pill, setPill] = useState(false); // topo da tela fora de vista: mostra a pílula flutuante
   const headRef = useRef(null);
+  const [topOff, setTopOff] = useState(76); // altura da barra fixa do app: a pílula fica logo abaixo dela
   const [finishModal, setFinishModal] = useState(false);
   const [finishForm, setFinishForm] = useState({ rating: 8, energy: 7, feeling: '', gymId: '', notes: '', saveAsWorkout: false, workoutName: '' });
   const [saving, setSaving] = useState(false);
@@ -60,7 +61,11 @@ export default function SessionPage() {
   useEffect(() => {
     const el = headRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setPill(!e.isIntersecting), { threshold: 0 });
+    const bar = document.querySelector('.topbar');
+    const off = bar ? bar.offsetHeight : 68;
+    setTopOff(off + 8);
+    // o topo da caixa some atrás da barra fixa: conta como "fora de vista" a partir dali
+    const io = new IntersectionObserver(([e]) => setPill(!e.isIntersecting), { threshold: 0, rootMargin: `-${off}px 0px 0px 0px` });
     io.observe(el);
     return () => io.disconnect();
   }, [!!session]);
@@ -414,7 +419,7 @@ export default function SessionPage() {
           </div>
           <div className="ex-actions">
             <button className={'btn btn-sm done-all' + (allDone ? ' on' : '')} onClick={() => toggleExerciseDone(ei)}>
-              <Icon name="check" size={14} /> {allDone ? 'Feito' : 'Marcar feito'}
+              <Icon name="check" size={14} /> Feito
             </button>
             <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}><Icon name="trash" /></button>
           </div>
@@ -447,10 +452,10 @@ export default function SessionPage() {
           </div>
           <div className="ex-actions">
             {ex.sets.some(hasHint) && (
-              <button className="btn btn-sm" title="Preencher tudo com os valores da última vez" onClick={() => fillAllSetsFromPlaceholder(ei)}>Usar anteriores</button>
+              <button className="btn btn-sm" title="Preencher tudo com os valores da última vez" onClick={() => fillAllSetsFromPlaceholder(ei)}>Anteriores</button>
             )}
             <button className={'btn btn-sm done-all' + (allDone ? ' on' : '')} title="Marcar todas as séries como feitas" onClick={() => toggleExerciseDone(ei)}>
-              <Icon name="check" size={14} /> {allDone ? 'Feito' : 'Tudo feito'}{!allDone && doneCount > 0 ? ' (' + doneCount + '/' + ex.sets.length + ')' : ''}
+              <Icon name="check" size={14} /> Feito{!allDone && doneCount > 0 ? ' (' + doneCount + '/' + ex.sets.length + ')' : ''}
             </button>
             <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}><Icon name="trash" /></button>
           </div>
@@ -484,8 +489,8 @@ export default function SessionPage() {
         <div className="faint">{session.workoutName}</div>
         <div className="t"><Digits value={fmtDuration(elapsed)} /></div>
         <div className="session-actions">
-          <button className="btn" onClick={() => setAddModal('type')}>Adicionar exercício</button>
-          <button className="btn btn-success" onClick={() => requestFinish()}>Finalizar treino</button>
+          <button className="btn icon-only" title="Adicionar exercício" aria-label="Adicionar exercício" onClick={() => setAddModal('type')}><Icon name="plus" size={20} /></button>
+          <button className="btn btn-finish" onClick={() => requestFinish()}>Finalizar</button>
           <button className="btn btn-danger icon-only" title="Cancelar treino" aria-label="Cancelar treino" onClick={cancelSession}><Icon name="trash" /></button>
         </div>
       </div>
@@ -625,7 +630,7 @@ export default function SessionPage() {
           <button className="btn btn-primary btn-block" disabled={saving} onClick={finalize}>{saving ? 'Salvando...' : 'Salvar sessão'}</button>
         </Modal>
       )}
-      <div className={'session-pill' + (pill ? ' show' : '')} role="toolbar" aria-label="Controles do treino" aria-hidden={!pill}>
+      <div className={'session-pill' + (pill ? ' show' : '')} style={{ top: topOff }} role="toolbar" aria-label="Controles do treino" aria-hidden={!pill}>
         <div className="sp-info"><span className="sp-name">{session.workoutName}</span><Digits value={fmtDuration(elapsed)} /></div>
         <button className="sp-btn" tabIndex={pill ? 0 : -1} title="Adicionar exercício" aria-label="Adicionar exercício" onClick={() => setAddModal('type')}><Icon name="plus" size={18} /></button>
         <button className="sp-btn ok" tabIndex={pill ? 0 : -1} title="Finalizar treino" aria-label="Finalizar treino" onClick={() => requestFinish()}><Icon name="check" size={18} /></button>
