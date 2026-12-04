@@ -83,15 +83,15 @@ alter table sessions enable row level security;
 
 drop policy if exists "gyms_owner" on gyms;
 create policy "gyms_owner" on gyms
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "workouts_owner" on workouts;
 create policy "workouts_owner" on workouts
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "sessions_owner" on sessions;
 create policy "sessions_owner" on sessions
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- ---------------------------------------------------------------------------
 -- FICHAS COMPARTILHADAS (link de compartilhamento)
@@ -114,10 +114,10 @@ create table if not exists shared_workouts (
 
 alter table shared_workouts enable row level security;
 
-create policy "shared_select_own" on shared_workouts for select using (auth.uid() = user_id);
-create policy "shared_insert_own" on shared_workouts for insert with check (auth.uid() = user_id);
-create policy "shared_update_own" on shared_workouts for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "shared_delete_own" on shared_workouts for delete using (auth.uid() = user_id);
+create policy "shared_select_own" on shared_workouts for select to authenticated using (auth.uid() = user_id);
+create policy "shared_insert_own" on shared_workouts for insert to authenticated with check (auth.uid() = user_id);
+create policy "shared_update_own" on shared_workouts for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "shared_delete_own" on shared_workouts for delete to authenticated using (auth.uid() = user_id);
 
 create or replace function get_shared_workout(p_code text)
 returns table (name text, category text, description text, exercises jsonb)
@@ -146,10 +146,10 @@ create table if not exists user_charts (
 
 alter table user_charts enable row level security;
 
-create policy "charts_select_own" on user_charts for select using (auth.uid() = user_id);
-create policy "charts_insert_own" on user_charts for insert with check (auth.uid() = user_id);
-create policy "charts_update_own" on user_charts for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "charts_delete_own" on user_charts for delete using (auth.uid() = user_id);
+create policy "charts_select_own" on user_charts for select to authenticated using (auth.uid() = user_id);
+create policy "charts_insert_own" on user_charts for insert to authenticated with check (auth.uid() = user_id);
+create policy "charts_update_own" on user_charts for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "charts_delete_own" on user_charts for delete to authenticated using (auth.uid() = user_id);
 
 -- ---------------------------------------------------------------------------
 -- REDE SOCIAL: perfis, seguidores e fotos
@@ -448,3 +448,19 @@ revoke all on function coach_student_sessions(uuid, int), coach_student_workouts
   coach_send_workout(uuid, text, text, text, jsonb), coach_delete_workout(uuid) from public, anon;
 grant execute on function coach_student_sessions(uuid, int), coach_student_workouts(uuid),
   coach_send_workout(uuid, text, text, text, jsonb), coach_delete_workout(uuid) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- Endurecimento de segurança
+-- ---------------------------------------------------------------------------
+-- avatar_url só aceita URL do bucket 'avatars' deste projeto (troque o domínio
+-- se for recriar o projeto)
+alter table profiles drop constraint if exists profiles_avatar_url_check;
+alter table profiles add constraint profiles_avatar_url_check
+  check (avatar_url is null or (
+    avatar_url like 'https://ziwytmprflhnhxynwwxz.supabase.co/storage/v1/object/public/avatars/%'
+    and char_length(avatar_url) <= 300
+  ));
+
+-- função de trigger não precisa ser chamável pela API
+revoke all on function workouts_guard_coach() from public, anon, authenticated;
