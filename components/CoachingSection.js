@@ -18,7 +18,7 @@ export default function CoachingSection() {
   useEffect(() => { load(); }, []);
 
   async function load() {
-    const { data: sess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o middleware já valida)
+    const { data: sess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o proxy já valida)
     const uid = sess?.session?.user?.id;
     const [{ data: t }, { data: rows }] = await Promise.all([
       supabase.from('teacher_profiles').select('user_id').eq('user_id', uid).maybeSingle(),

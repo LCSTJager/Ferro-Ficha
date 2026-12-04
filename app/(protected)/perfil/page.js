@@ -30,7 +30,7 @@ export default function PerfilPage() {
   async function load() {
     setLoading(true);
     try {
-      const { data: authSess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o middleware já valida)
+      const { data: authSess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o proxy já valida)
       const uid = authSess?.session?.user?.id;
       setMeId(uid);
       const [{ data: p, error: pErr }, { data: sess }] = await Promise.all([
