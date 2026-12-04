@@ -150,7 +150,7 @@ input[type=range]{accent-color:var(--accent);padding:0;}
 /* ===== Animações =====
    Regra: só opacity/transform, com fill-mode "backwards" (nunca "both"), para que
    nenhum transform fique preso nos elementos e quebre os modais (position:fixed). */
-@keyframes ff-rise{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+@keyframes ff-rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
 @keyframes ff-fade{from{opacity:0;}to{opacity:1;}}
 @keyframes ff-sheet{from{opacity:0;transform:translateY(40px) scale(.98);}to{opacity:1;transform:none;}}
 @keyframes ff-toast{from{opacity:0;transform:translateY(16px) scale(.94);}60%{transform:translateY(-3px) scale(1.01);}to{opacity:1;transform:none;}}
@@ -162,18 +162,17 @@ input[type=range]{accent-color:var(--accent);padding:0;}
 @keyframes ff-tick{0%,100%{transform:none;}50%{transform:scale(1.04);}}
 
 /* entrada de página: o conteúdo sobe em cascata */
-main > div > *:not(.modal-backdrop){animation:ff-rise .45s cubic-bezier(.2,.7,.2,1) backwards;}
-main > div > *:nth-child(2){animation-delay:.05s;}
-main > div > *:nth-child(3){animation-delay:.10s;}
-main > div > *:nth-child(4){animation-delay:.15s;}
-main > div > *:nth-child(5){animation-delay:.20s;}
-main > div > *:nth-child(6){animation-delay:.25s;}
-main > div > *:nth-child(n+7){animation-delay:.30s;}
-.grid > .stat-card, .grid > .list-item, .grid > .card{animation:ff-rise .4s cubic-bezier(.2,.7,.2,1) backwards;}
-.grid > :nth-child(2){animation-delay:.07s;}
-.grid > :nth-child(3){animation-delay:.14s;}
-.grid > :nth-child(4){animation-delay:.21s;}
-.grid > :nth-child(n+5){animation-delay:.28s;}
+main > div > *:not(.modal-backdrop){animation:ff-rise .18s cubic-bezier(.2,.7,.2,1) backwards;}
+main > div > *:nth-child(2){animation-delay:.02s;}
+main > div > *:nth-child(3){animation-delay:.04s;}
+main > div > *:nth-child(4){animation-delay:.06s;}
+main > div > *:nth-child(5){animation-delay:.08s;}
+main > div > *:nth-child(n+6){animation-delay:.10s;}
+.grid > .stat-card, .grid > .list-item, .grid > .card{animation:ff-rise .18s cubic-bezier(.2,.7,.2,1) backwards;}
+.grid > :nth-child(2){animation-delay:.03s;}
+.grid > :nth-child(3){animation-delay:.06s;}
+.grid > :nth-child(4){animation-delay:.09s;}
+.grid > :nth-child(n+5){animation-delay:.12s;}
 .ex-card{animation:ff-rise .4s cubic-bezier(.2,.7,.2,1) backwards;}
 
 /* botões, cards e itens reagem ao toque */

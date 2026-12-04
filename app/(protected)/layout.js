@@ -7,6 +7,20 @@ import { createClient } from '@/lib/supabase/client';
 import Toaster from '@/components/Toaster';
 import ConfirmHost from '@/components/ConfirmHost';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
+// As 5 abas vêm junto com o app: trocar de aba não busca nada na rede
+import DashboardPage from './dashboard/page';
+import WorkoutsPage from './workouts/page';
+import HistoryPage from './history/page';
+import StatsPage from './stats/page';
+import PerfilPage from './perfil/page';
+
+const TAB_PAGES = {
+  '/dashboard': DashboardPage,
+  '/workouts': WorkoutsPage,
+  '/history': HistoryPage,
+  '/stats': StatsPage,
+  '/perfil': PerfilPage,
+};
 
 // "also": outras rotas que deixam a aba marcada (Academias e Dados agora moram em Perfil)
 const TABS = [
@@ -24,6 +38,23 @@ export default function ProtectedLayout({ children }) {
   const [activeSession, setActiveSession] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const supabase = createClient();
+
+  // Troca de aba sem ida ao servidor: só atualiza a URL (o Next acompanha o history)
+  // e a aba certa é desenhada na hora. Rotas fora das abas seguem pelo router normal.
+  function go(href) {
+    if (href === pathname) { window.scrollTo(0, 0); return; }
+    if (TAB_PAGES[href]) {
+      window.history.pushState(null, '', href);
+      window.scrollTo(0, 0);
+    } else {
+      router.push(href);
+    }
+  }
+
+  // Pré-carrega as rotas que não são abas (sessão, academias, professor...)
+  useEffect(() => {
+    ['/session', '/gyms', '/professor', '/data'].forEach((h) => router.prefetch(h));
+  }, [router]);
 
   useEffect(() => {
     const saved = localStorage.getItem('ferroficha_theme') || 'dark';
@@ -60,18 +91,19 @@ export default function ProtectedLayout({ children }) {
   }
 
   const activeId = TABS.find((t) => [t.href, ...(t.also || [])].some((h) => pathname.startsWith(h)))?.id || (pathname.startsWith('/session') ? 'dashboard' : '');
+  const TabPage = TAB_PAGES[pathname];
   const showBanner = activeSession && !pathname.startsWith('/session');
 
   return (
     <div id="app">
       <header className="topbar">
-        <div className="brand" onClick={() => router.push('/dashboard')} style={{ cursor: 'pointer' }}>
+        <div className="brand" onClick={() => go('/dashboard')} style={{ cursor: 'pointer' }}>
           <div className="brand-plate" />
           <h1>Ferro & Ficha</h1>
         </div>
         <nav className="tabs">
           {TABS.map((t) => (
-            <button key={t.id} className={activeId === t.id ? 'active' : ''} onClick={() => router.push(t.href)}>
+            <button key={t.id} className={activeId === t.id ? 'active' : ''} onClick={() => go(t.href)}>
               {t.label}
             </button>
           ))}
@@ -98,11 +130,11 @@ export default function ProtectedLayout({ children }) {
         </div>
       )}
 
-      <main>{children}</main>
+      <main>{TabPage ? <TabPage /> : children}</main>
 
       <nav className="bottom-nav">
         {TABS.map((t) => (
-          <button key={t.id} className={activeId === t.id ? 'active' : ''} onClick={() => router.push(t.href)}>
+          <button key={t.id} className={activeId === t.id ? 'active' : ''} onClick={() => go(t.href)}>
             <span className="bn-icon"><Icon name={t.icon} size={20} /></span>
             {t.label}
           </button>
