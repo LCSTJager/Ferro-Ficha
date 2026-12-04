@@ -4,6 +4,7 @@ import { peek, put } from '@/lib/cache';
 import { SkeletonRows } from '@/components/Skeleton';
 import Icon from '@/components/Icon';
 import Biset from '@/components/Biset';
+import { exerciseLine } from '@/lib/cardio';
 import { groupBlocks } from '@/lib/biset';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
@@ -106,7 +107,7 @@ export default function HistoryPage() {
             const rows = blk.idxs.map((i) => { const ex = detail.exercises[i]; return (
             <div className="ex-row" key={i}>
               <strong>{ex.name}</strong> <span className="faint">({ex.muscleGroup})</span>
-              <div className="meta">{(ex.sets.filter((set) => (set.weight !== '' && set.weight != null) || (set.reps !== '' && set.reps != null)).map((set) => `${set.reps || '—'}x${set.weight || '—'}kg`).join(' · ') || 'sem séries registradas')}</div>
+              <div className="meta">{exerciseLine(ex)}</div>
             </div>
             ); });
             return blk.idxs.length > 1 ? <Biset key={blk.key}>{rows}</Biset> : rows;

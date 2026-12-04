@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Icon from '@/components/Icon';
 import Biset from '@/components/Biset';
+import { exerciseLine } from '@/lib/cardio';
 import { groupBlocks } from '@/lib/biset';
 import { SkeletonRows } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
@@ -51,7 +52,7 @@ function StudentsHome({ supabase, meId }) {
     const { error } = await supabase.from('coaching').insert({ teacher_id: meId, student_id: p.user_id });
     setBusy(false);
     if (error) { toast(error.code === '23505' ? 'Essa pessoa já foi convidada.' : 'Erro ao convidar: ' + error.message, 'error'); return; }
-    toast('Convite enviado. O aluno precisa aceitar em Perfil.', 'success');
+    toast('Convite enviado.', 'success');
     setResults(null); setQuery('');
     load();
   }
@@ -247,7 +248,7 @@ function StudentView({ supabase, studentId }) {
             const rows = blk.idxs.map((i) => { const ex = detail.exercises[i]; return (
             <div className="ex-row" key={i}>
               <strong>{ex.name}</strong> <span className="faint">({ex.muscleGroup})</span>
-              <div className="meta">{((ex.sets || []).filter((set) => (set.weight !== '' && set.weight != null) || (set.reps !== '' && set.reps != null)).map((set) => `${set.reps || '—'}x${set.weight || '—'}kg`).join(' · ') || 'sem séries registradas')}</div>
+              <div className="meta">{exerciseLine(ex)}</div>
             </div>
             ); });
             return blk.idxs.length > 1 ? <Biset key={blk.key}>{rows}</Biset> : rows;

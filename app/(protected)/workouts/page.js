@@ -12,6 +12,7 @@ import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { CATEGORIES, MUSCLE_GROUPS, plannedSummary, uid } from '@/lib/utils';
 import { sanitizeForShare, shareUrl, extractCode } from '@/lib/share';
+import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio } from '@/lib/cardio';
 
 export default function WorkoutsPage() {
   const supabase = createClient();
@@ -90,7 +91,7 @@ export default function WorkoutsPage() {
       await navigator.clipboard.writeText(share.link);
       toast('Link copiado.', 'success');
     } catch {
-      toast('Não consegui copiar sozinho. Selecione o link e copie.', 'error');
+      toast('Não consegui copiar. Selecione o link.', 'error');
     }
   }
 
@@ -156,8 +157,16 @@ export default function WorkoutsPage() {
   function openNewExercise(groupId, biStep) {
     setExDraft({ index: null, name: '', muscleGroup: MUSCLE_GROUPS[0], notes: '', sets: [{ reps: 10, weight: '' }], groupId, biStep });
   }
+  function openNewCardio() {
+    setExDraft({ index: null, kind: 'cardio', name: '', notes: '', minutes: 20, intensity: 2 });
+  }
   function openEditExercise(i) {
     const e = draft.exercises[i];
+    if (isCardio(e)) {
+      const ps = e.plannedSets?.[0] || {};
+      setExDraft({ index: i, kind: 'cardio', name: e.name, notes: e.notes || '', minutes: ps.minutes ?? 20, intensity: ps.intensity ?? 2 });
+      return;
+    }
     setExDraft({ index: i, name: e.name, muscleGroup: e.muscleGroup, notes: e.notes || '', sets: JSON.parse(JSON.stringify(e.plannedSets)) });
   }
   function updateDraftSet(i, field, value) {
@@ -177,12 +186,14 @@ export default function WorkoutsPage() {
   }
   function saveExercise() {
     if (!exDraft.name.trim()) { toast('Dê um nome ao exercício.', 'error'); return; }
+    const cardio = exDraft.kind === 'cardio';
     const ex = {
       id: exDraft.index != null ? draft.exercises[exDraft.index].id : uid(),
       name: exDraft.name.trim(),
-      muscleGroup: exDraft.muscleGroup,
+      muscleGroup: cardio ? CARDIO_GROUP : exDraft.muscleGroup,
+      ...(cardio ? { kind: 'cardio' } : {}),
       notes: exDraft.notes.trim(),
-      plannedSets: exDraft.sets.map((s) => ({ reps: parseInt(s.reps) || 1, weight: s.weight === '' || s.weight == null ? '' : parseFloat(s.weight) })),
+      plannedSets: cardio ? [{ minutes: Math.max(parseInt(exDraft.minutes) || 1, 1), intensity: exDraft.intensity, reps: '', weight: '' }] : exDraft.sets.map((s) => ({ reps: parseInt(s.reps) || 1, weight: s.weight === '' || s.weight == null ? '' : parseFloat(s.weight) })),
     };
     const gid = exDraft.index != null ? draft.exercises[exDraft.index].groupId : exDraft.groupId;
     if (gid) ex.groupId = gid;
@@ -304,6 +315,10 @@ export default function WorkoutsPage() {
               <Icon name="link" size={22} />
               <div className="main"><h3>Bi-set</h3><div className="faint">Dois exercícios agrupados, feitos em sequência.</div></div>
             </button>
+            <button className="list-item type-choice" onClick={() => { setTypeModal(false); openNewCardio(); }}>
+              <Icon name="activity" size={22} />
+              <div className="main"><h3>Cardio</h3><div className="faint">Tempo e intensidade, sem séries.</div></div>
+            </button>
           </div>
         </Modal>
       )}
@@ -311,7 +326,19 @@ export default function WorkoutsPage() {
       {draft && exDraft && (
         <Modal onClose={() => setExDraft(null)}>
           <div className="modal-head"><h2>{exDraft.index != null ? 'Editar exercício' : exDraft.biStep ? 'Bi-set · exercício ' + exDraft.biStep + ' de 2' : 'Novo exercício'}</h2><button className="icon-btn" onClick={() => setExDraft(null)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <div className="field"><label>Nome</label><input value={exDraft.name} onChange={(e) => setExDraft({ ...exDraft, name: e.target.value })} placeholder="Ex: Supino reto" /></div>
+          <div className="field"><label>Nome</label><input value={exDraft.name} onChange={(e) => setExDraft({ ...exDraft, name: e.target.value })} placeholder={exDraft.kind === 'cardio' ? 'Ex: Esteira' : 'Ex: Supino reto'} /></div>
+          {exDraft.kind === 'cardio' ? (<>
+            <div className="preset-row">{CARDIO_PRESETS.map((n) => <button key={n} type="button" onClick={() => setExDraft({ ...exDraft, name: n })}>{n}</button>)}</div>
+            <div className="field"><label>Tempo (min)</label><input type="number" min="1" value={exDraft.minutes} onChange={(e) => setExDraft({ ...exDraft, minutes: e.target.value })} /></div>
+            <div className="field">
+              <label>Intensidade</label>
+              <div className="intensity">
+                {INTENSITIES.map((it) => <button key={it.v} type="button" className={'int-chip' + (exDraft.intensity === it.v ? ' on' : '')} onClick={() => setExDraft({ ...exDraft, intensity: it.v })}>{it.label}</button>)}
+              </div>
+            </div>
+            <div className="field"><label>Observações</label><textarea value={exDraft.notes} onChange={(e) => setExDraft({ ...exDraft, notes: e.target.value })} /></div>
+            <button className="btn btn-primary btn-block" onClick={saveExercise}>Salvar exercício</button>
+          </>) : (<>
           <div className="field">
             <label>Grupo muscular</label>
             <select value={exDraft.muscleGroup} onChange={(e) => setExDraft({ ...exDraft, muscleGroup: e.target.value })}>
@@ -333,6 +360,7 @@ export default function WorkoutsPage() {
           <button className="btn btn-sm" style={{ margin: '6px 0 12px' }} onClick={addDraftSet}>+ Adicionar série</button>
           <div className="field"><label>Observações</label><textarea value={exDraft.notes} onChange={(e) => setExDraft({ ...exDraft, notes: e.target.value })} /></div>
           <button className="btn btn-primary btn-block" onClick={saveExercise}>Salvar exercício</button>
+          </>)}
         </Modal>
       )}
 

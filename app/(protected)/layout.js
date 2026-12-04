@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import Toaster from '@/components/Toaster';
 import ConfirmHost from '@/components/ConfirmHost';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
+import Digits from '@/components/Digits';
 // As 5 abas vêm junto com o app: trocar de aba não busca nada na rede
 import DashboardPage from './dashboard/page';
 import WorkoutsPage from './workouts/page';
@@ -126,7 +127,7 @@ export default function ProtectedLayout({ children }) {
             gap: 8, fontSize: 13, fontWeight: 700, textAlign: 'center',
           }}
         >
-          Treino em andamento · {activeSession.workoutName} · {fmtDuration(elapsed)} — toque para continuar
+          Treino em andamento · {activeSession.workoutName} · <Digits value={fmtDuration(elapsed)} /> — toque para continuar
         </div>
       )}
 

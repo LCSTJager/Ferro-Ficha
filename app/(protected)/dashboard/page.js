@@ -87,6 +87,14 @@ export default function DashboardPage() {
         exercises: exercises.map((e) => {
           const plannedSets = e.plannedSets || [];
           const lastSets = history.get(normName(e.name))?.sets;
+          if (e.kind === 'cardio') {
+            const ps = plannedSets[0] || {};
+            return {
+              exerciseId: e.id, name: e.name, muscleGroup: e.muscleGroup, kind: 'cardio',
+              plannedSummary: plannedSummary(plannedSets), completed: false,
+              sets: [{ setNumber: 1, weight: '', reps: '', minutes: ps.minutes ?? '', intensity: ps.intensity ?? 2, notes: '', done: false }],
+            };
+          }
           return {
             exerciseId: e.id,
             name: e.name,
@@ -100,7 +108,7 @@ export default function DashboardPage() {
       };
       const ok = saveActiveSession(session);
       if (!ok) {
-        toast('Não consegui salvar o treino no seu navegador (armazenamento local bloqueado). Tente sair do modo privado/anônimo ou desativar bloqueadores de rastreamento.', 'error');
+        toast('Armazenamento local bloqueado. Saia do modo privado para iniciar o treino.', 'error');
         return;
       }
       router.push('/session');
@@ -119,7 +127,7 @@ export default function DashboardPage() {
       exercises: [],
     });
     if (!ok) {
-      toast('Não consegui salvar o treino no seu navegador (armazenamento local bloqueado). Tente sair do modo privado/anônimo ou desativar bloqueadores de rastreamento.', 'error');
+      toast('Armazenamento local bloqueado. Saia do modo privado para iniciar o treino.', 'error');
       return;
     }
     router.push('/session');
