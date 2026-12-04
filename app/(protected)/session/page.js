@@ -369,14 +369,16 @@ export default function SessionPage() {
     setFinishModal(false);
     toast('Treino registrado!', 'success');
     const volume = calcSessionVolume(exercises);
-    if (volume > 0) {
+    const cardioMin = Math.round(exercises.filter(isCardio).reduce((t, ex) => t + ex.sets.reduce((a, x) => a + (parseFloat(x.minutes) || 0), 0), 0));
+    if (volume > 0 || cardioMin > 0) {
       const hasValue = (x) => (x.weight !== '' && x.weight != null) || (x.reps !== '' && x.reps != null);
       setCelebration({
         volume,
+        cardioMin,
         records,
         durationSec: payload.duration_sec,
         sets: exercises.reduce((t, ex) => t + ex.sets.filter(hasValue).length, 0),
-        exercises: exercises.filter((ex) => ex.sets.some(hasValue)).length,
+        exercises: exercises.filter((ex) => (isCardio(ex) ? ex.sets.some((x) => parseFloat(x.minutes) > 0) : ex.sets.some(hasValue))).length,
       });
     } else {
       router.push('/dashboard');
