@@ -1,4 +1,5 @@
 import './globals.css';
+import './ux.css';
 
 export const metadata = {
   title: 'Ferro & Ficha',

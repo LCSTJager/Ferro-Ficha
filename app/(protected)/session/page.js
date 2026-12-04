@@ -11,6 +11,7 @@ import { findNewRecords } from '@/lib/achievements';
 import CelebrationCard from '@/components/CelebrationCard';
 import Biset from '@/components/Biset';
 import Digits from '@/components/Digits';
+import MoreMenu from '@/components/MoreMenu';
 import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio, cardioText } from '@/lib/cardio';
 import { groupBlocks } from '@/lib/biset';
 import {
@@ -421,7 +422,7 @@ export default function SessionPage() {
             <button className={'btn btn-sm done-all' + (allDone ? ' on' : '')} onClick={() => toggleExerciseDone(ei)}>
               <Icon name="check" size={14} /> Feito
             </button>
-            <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}><Icon name="trash" /></button>
+            <MoreMenu items={[{ label: 'Remover exercício', icon: 'trash', danger: true, onClick: () => removeExerciseFromSession(ei) }]} />
           </div>
         </div>
         <div className="cardio-fields">
@@ -457,19 +458,19 @@ export default function SessionPage() {
             <button className={'btn btn-sm done-all' + (allDone ? ' on' : '')} title="Marcar todas as séries como feitas" onClick={() => toggleExerciseDone(ei)}>
               <Icon name="check" size={14} /> Feito{!allDone && doneCount > 0 ? ' (' + doneCount + '/' + ex.sets.length + ')' : ''}
             </button>
-            <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}><Icon name="trash" /></button>
+            <MoreMenu items={[
+              ...(ex.sets.length > 1 ? [{ label: 'Remover última série', icon: 'minus', onClick: () => removeSet(ei) }] : []),
+              { label: 'Remover exercício', icon: 'trash', danger: true, onClick: () => removeExerciseFromSession(ei) },
+            ]} />
           </div>
         </div>
-        <div className="set-row set-head"><span>#</span><span>Peso (kg)</span><span>Reps</span><span>Obs.</span><span></span><span></span></div>
+        <div className="set-row set-head"><span>#</span><span>Peso (kg)</span><span>Reps</span><span>Obs.</span><span></span></div>
         {ex.sets.map((set, si) => (
           <div className={'set-row' + (set.done ? ' set-done' : '')} key={si}>
             <span>{set.setNumber}</span>
             <input type="number" step="0.5" value={set.weight} placeholder={set.weightPlaceholder !== '' && set.weightPlaceholder != null ? String(set.weightPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'weight', e.target.value)} />
             <input type="number" value={set.reps} placeholder={set.repsPlaceholder !== '' && set.repsPlaceholder != null ? String(set.repsPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'reps', e.target.value)} />
             <input type="text" value={set.notes} onChange={(e) => updateSet(ei, si, 'notes', e.target.value)} />
-            {hasHint(set) ? (
-              <button className="btn btn-sm set-btn" title="Usar valor da última vez" onClick={() => fillSetFromPlaceholder(ei, si)}><Icon name="undo" size={14} /></button>
-            ) : <span></span>}
             <button className={'set-check' + (set.done ? ' on' : '')} aria-pressed={!!set.done} aria-label={set.done ? 'Série feita (toque para desmarcar)' : 'Marcar série como feita'} onClick={() => toggleSetDone(ei, si)}>
               <Icon name="check" size={16} />
             </button>
@@ -477,7 +478,6 @@ export default function SessionPage() {
         ))}
         <div className="row" style={{ marginTop: 8 }}>
           <button className="btn btn-sm" onClick={() => addSet(ei)}>+ Série</button>
-          {ex.sets.length > 1 && <button className="btn btn-sm btn-ghost" onClick={() => removeSet(ei)}>- Série</button>}
         </div>
       </div>
     );

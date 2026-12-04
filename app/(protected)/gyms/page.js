@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { peek, put } from '@/lib/cache';
 import { SkeletonRows } from '@/components/Skeleton';
 import Icon from '@/components/Icon';
+import MoreMenu from '@/components/MoreMenu';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
@@ -62,12 +63,9 @@ export default function GymsPage() {
       ) : (
         <div className="grid" style={{ gap: 10 }}>
           {gyms.map((g) => (
-            <div key={g.id} className="list-item">
+            <div key={g.id} className="list-item tap" onClick={() => openEdit(g)}>
               <div className="main"><h3>{g.name}</h3><div className="faint">{g.city || ''} {g.notes ? '· ' + g.notes : ''}</div></div>
-              <div className="actions">
-                <button className="btn btn-sm" onClick={() => openEdit(g)} title="Editar"><Icon name="edit" /></button>
-                <button className="btn btn-sm btn-danger" onClick={() => remove(g.id)} title="Excluir"><Icon name="trash" /></button>
-              </div>
+              <MoreMenu items={[{ label: 'Excluir', icon: 'trash', danger: true, onClick: () => remove(g.id) }]} />
             </div>
           ))}
         </div>
