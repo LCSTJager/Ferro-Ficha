@@ -23,9 +23,14 @@ export async function middleware(request) {
     }
   );
 
+  // getSession() lê e (se preciso) renova o cookie localmente, sem ir ao servidor do
+  // Supabase a cada navegação (getUser() custava uma ida e volta aos EUA por clique).
+  // Aqui só decidimos o redirecionamento: os dados continuam protegidos pelo RLS,
+  // que valida o token em cada consulta.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
 
   const path = request.nextUrl.pathname;
   const isLoginRoute = path.startsWith('/login');
