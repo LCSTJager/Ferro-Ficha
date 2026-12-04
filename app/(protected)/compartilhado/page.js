@@ -39,7 +39,7 @@ function SharedWorkout() {
     const { error } = await supabase.from('workouts').insert(workout);
     setSaving(false);
     if (error) { toast('Erro ao adicionar a ficha: ' + error.message, 'error'); return; }
-    toast('Ficha adicionada às suas fichas.', 'success');
+    toast('Ficha adicionada.', 'success');
     router.push('/workouts');
   }
 

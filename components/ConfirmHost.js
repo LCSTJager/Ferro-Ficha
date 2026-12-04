@@ -27,15 +27,21 @@ export default function ConfirmHost() {
   }, [current]);
 
   if (!current) return null;
-  const danger = current.danger !== false;
+  const tone = current.tone || (current.danger !== false ? 'danger' : 'accent');
+  const danger = tone === 'danger';
   const armed = !current.typeToConfirm || typed.trim().toUpperCase() === current.typeToConfirm.toUpperCase();
 
   return (
     <div className="modal-backdrop confirm-backdrop" onClick={(e) => { if (e.target === e.currentTarget) answer(false); }}>
-      <div className="modal confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
-        <div className={'confirm-icon' + (danger ? ' danger' : '')}><Icon name="alert" size={22} /></div>
+      <div className={'modal confirm-box' + (tone === 'success' ? ' success' : '')} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
+        <div className={'confirm-icon' + (tone === 'danger' ? ' danger' : tone === 'success' ? ' success' : '')}><Icon name={current.icon || (tone === 'success' ? 'check' : 'alert')} size={22} /></div>
         <h2 id="confirm-title">{current.title || 'Confirmar'}</h2>
         {current.message ? <p id="confirm-msg">{current.message}</p> : null}
+        {current.items?.length ? (
+          <div className="confirm-items">
+            {current.items.map((it, i) => <span className="confirm-item" key={i}>{it}</span>)}
+          </div>
+        ) : null}
         {current.typeToConfirm && (
           <div className="field" style={{ textAlign: 'left' }}>
             <label>Digite {current.typeToConfirm} para confirmar</label>
@@ -44,7 +50,7 @@ export default function ConfirmHost() {
         )}
         <div className="confirm-actions">
           <button ref={cancelRef} className="btn" onClick={() => answer(false)}>{current.cancelLabel || 'Cancelar'}</button>
-          <button className={'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary')} disabled={!armed} onClick={() => answer(true)}>
+          <button className={'btn ' + (tone === 'danger' ? 'btn-danger-solid' : tone === 'success' ? 'btn-success' : 'btn-primary')} disabled={!armed} onClick={() => answer(true)}>
             {current.confirmLabel || 'Confirmar'}
           </button>
         </div>

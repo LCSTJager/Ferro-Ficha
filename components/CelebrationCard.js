@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { describeVolume } from '@/lib/achievements';
 import { fmtDuration } from '@/lib/utils';
+import Digits from '@/components/Digits';
 
 const fmtKg = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR') + ' kg';
 
@@ -19,7 +20,7 @@ export default function CelebrationCard({ data, onClose }) {
     let raf;
     const step = (now) => {
       const t = Math.min(1, (now - start) / 1100);
-      setShown(data.volume * (1 - Math.pow(1 - t, 3)));
+      setShown(t < 1 ? Math.round(data.volume * (1 - Math.pow(1 - t, 3))) : data.volume);
       if (t < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -34,11 +35,11 @@ export default function CelebrationCard({ data, onClose }) {
       <div className="modal confirm-box celebrate">
         <div className="trophy"><Icon name="trophy" size={34} /></div>
         <div className="faint" style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase' }}>Treino concluído</div>
-        <div className="big-number">{fmtKg(shown)}</div>
+        <div className="big-number"><Digits value={fmtKg(shown)} reserve={fmtKg(data.volume)} /></div>
         <p>{text}</p>
 
         <div className="mini-stats" style={{ marginBottom: data.records.length ? 12 : 18 }}>
-          <div><div className="n">{fmtDuration(data.durationSec)}</div><div className="l">Duração</div></div>
+          <div><div className="n"><Digits value={fmtDuration(data.durationSec)} /></div><div className="l">Duração</div></div>
           <div><div className="n">{data.sets}</div><div className="l">Séries</div></div>
           <div><div className="n">{data.exercises}</div><div className="l">Exercícios</div></div>
         </div>

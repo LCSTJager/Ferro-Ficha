@@ -10,6 +10,8 @@ import { refreshMyStats } from '@/lib/profile';
 import { findNewRecords } from '@/lib/achievements';
 import CelebrationCard from '@/components/CelebrationCard';
 import Biset from '@/components/Biset';
+import Digits from '@/components/Digits';
+import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio, cardioText } from '@/lib/cardio';
 import { groupBlocks } from '@/lib/biset';
 import {
   fmtDuration, loadActiveSession, saveActiveSession, clearActiveSession,
@@ -29,6 +31,9 @@ export default function SessionPage() {
   const [addKind, setAddKind] = useState('simple'); // 'simple' | 'biset'
   const [picked, setPicked] = useState([]); // exercícios escolhidos para o bi-set (já no formato da sessão)
   const [adhoc, setAdhoc] = useState({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
+  const [cardioDraft, setCardioDraft] = useState({ name: '', minutes: 20, intensity: 2 });
+  const [pill, setPill] = useState(false); // topo da tela fora de vista: mostra a pílula flutuante
+  const headRef = useRef(null);
   const [finishModal, setFinishModal] = useState(false);
   const [finishForm, setFinishForm] = useState({ rating: 8, energy: 7, feeling: '', gymId: '', notes: '', saveAsWorkout: false, workoutName: '' });
   const [saving, setSaving] = useState(false);
@@ -51,6 +56,14 @@ export default function SessionPage() {
     tickRef.current = setInterval(tick, 1000);
     return () => clearInterval(tickRef.current);
   }, [session?.startTime]);
+
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setPill(!e.isIntersecting), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [!!session]);
 
   async function loadSupport() {
     const [{ data: g }, { data: w }] = await Promise.all([
@@ -143,6 +156,7 @@ export default function SessionPage() {
     ex.sets[si].done = !ex.sets[si].done;
     ex.completed = ex.sets.every((x) => x.done);
     persist(next);
+    offerFinishIfAllDone(session, next);
   }
   // botão geral do exercício: marca todas as séries; se já estavam todas feitas, desmarca
   function toggleExerciseDone(ei) {
@@ -152,6 +166,20 @@ export default function SessionPage() {
     ex.sets.forEach((x) => { x.done = all; });
     ex.completed = all;
     persist(next);
+    offerFinishIfAllDone(session, next);
+  }
+  const allExercisesDone = (sess) => sess.exercises.length > 0 && sess.exercises.every((e) => e.sets.length > 0 && e.sets.every((x) => x.done));
+  // quando o último exercício pendente é marcado, oferece finalizar o treino
+  async function offerFinishIfAllDone(before, after) {
+    if (allExercisesDone(before) || !allExercisesDone(after)) return;
+    const ok = await confirmDialog({
+      tone: 'success',
+      title: 'Treino completo!',
+      message: 'Todos os exercícios estão feitos. Quer finalizar o treino agora?',
+      confirmLabel: 'Finalizar treino',
+      cancelLabel: 'Ainda não',
+    });
+    if (ok) requestFinish(after);
   }
   async function removeExerciseFromSession(ei) {
     if (!(await confirmDialog({ title: 'Remover exercício?', message: `"${session.exercises[ei].name}" sai desta sessão e as séries já registradas dele se perdem.`, confirmLabel: 'Remover' }))) return;
@@ -180,8 +208,29 @@ export default function SessionPage() {
       sets: buildSetsWithPlaceholders(planned, history.get(normName(adhoc.name))?.sets),
     };
   }
+  function buildCardioEx() {
+    const minutes = parseFloat(cardioDraft.minutes) || 0;
+    const planned = [{ minutes, intensity: cardioDraft.intensity }];
+    return {
+      exerciseId: uid(), name: cardioDraft.name.trim(), muscleGroup: CARDIO_GROUP, kind: 'cardio',
+      plannedSummary: cardioText(planned[0]), completed: false,
+      sets: [{ setNumber: 1, weight: '', reps: '', minutes: minutes || '', intensity: cardioDraft.intensity, notes: '', done: false }],
+    };
+  }
+  function commitCardio() {
+    if (!cardioDraft.name.trim()) { toast('Dê um nome ao cardio.', 'error'); return; }
+    const next = structuredClone(session);
+    next.exercises.push(buildCardioEx());
+    persist(next);
+    closeAdd();
+    setCardioDraft({ name: '', minutes: 20, intensity: 2 });
+    toast('Cardio adicionado.', 'success');
+  }
   function closeAdd() { setAddModal(null); setPicked([]); setAddKind('simple'); }
-  function startAdd(kind) { setAddKind(kind); setPicked([]); setAddModal('pick'); }
+  function startAdd(kind) {
+    if (kind === 'cardio') { setAddModal('cardio'); return; }
+    setAddKind(kind); setPicked([]); setAddModal('pick');
+  }
 
   function commitExercises(list, isBiset) {
     const next = structuredClone(session);
@@ -190,7 +239,7 @@ export default function SessionPage() {
     persist(next);
     closeAdd();
     setAdhoc({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
-    toast(isBiset ? 'Bi-set adicionado à sessão.' : 'Exercício adicionado à sessão.', 'success');
+    toast(isBiset ? 'Bi-set adicionado.' : 'Exercício adicionado.', 'success');
   }
   function pickLibrary(e) {
     if (addKind === 'simple') { commitExercises([buildLibraryEx(e)], false); return; }
@@ -207,37 +256,38 @@ export default function SessionPage() {
 
   // Descarta a sessão em andamento sem gravar nada no histórico
   async function cancelSession() {
-    const registered = session.exercises.some((ex) => ex.sets.some((x) => x.done || (x.weight !== '' && x.weight != null) || (x.reps !== '' && x.reps != null)));
+    const registered = session.exercises.some((ex) => ex.sets.some((x) => x.done || parseFloat(x.minutes) > 0 || (x.weight !== '' && x.weight != null) || (x.reps !== '' && x.reps != null)));
     const ok = await confirmDialog({
       title: 'Cancelar este treino?',
       message: registered
-        ? 'O treino não será salvo e tudo o que você registrou nele será descartado. Essa ação não pode ser desfeita.'
-        : 'O treino em andamento será descartado. Nada foi registrado nele ainda.',
+        ? 'Tudo o que você registrou será descartado. Não dá para desfazer.'
+        : 'O treino em andamento será descartado.',
       confirmLabel: 'Descartar treino',
       cancelLabel: 'Continuar treinando',
     });
     if (!ok) return;
     createdWorkoutRef.current = null;
     clearActiveSession();
-    toast('Treino cancelado. Nada foi salvo.');
+    toast('Treino cancelado.');
     router.push('/dashboard');
   }
 
-  // Antes de abrir o fechamento: avisa sobre exercícios sem reps ou não marcados como feitos
-  async function requestFinish() {
-    const problems = [];
-    session.exercises.forEach((ex) => {
-      const noReps = ex.sets.some((x) => x.reps === '' || x.reps == null || Number(x.reps) === 0);
-      const notDone = !ex.sets.length || !ex.sets.every((x) => x.done);
-      if (noReps || notDone) problems.push({ name: ex.name, noReps, notDone });
+  // Antes de abrir o fechamento: avisa sobre exercícios sem reps/tempo ou não marcados como feitos
+  async function requestFinish(sess = session) {
+    const problems = sess.exercises.filter((ex) => {
+      const incomplete = isCardio(ex)
+        ? ex.sets.some((x) => !(parseFloat(x.minutes) > 0))
+        : ex.sets.some((x) => x.reps === '' || x.reps == null || Number(x.reps) === 0);
+      return incomplete || !ex.sets.length || !ex.sets.every((x) => x.done);
     });
     if (problems.length) {
-      const list = problems.slice(0, 6).map((p) => '• ' + p.name + ' (' + [p.noReps && 'sem repetições', p.notDone && 'não marcado como feito'].filter(Boolean).join(' e ') + ')').join('\n');
-      const more = problems.length > 6 ? '\n• e mais ' + (problems.length - 6) + '...' : '';
       const ok = await confirmDialog({
         title: 'Finalizar assim mesmo?',
-        message: 'Algumas séries estão incompletas e o volume só conta o que tem peso e repetições:\n' + list + more,
+        message: 'Estes exercícios estão incompletos. O volume só conta séries com peso e repetições.',
+        items: problems.map((p) => p.name),
         confirmLabel: 'Finalizar mesmo assim',
+        cancelLabel: 'Voltar',
+        tone: 'accent',
       });
       if (!ok) return;
     }
@@ -272,8 +322,9 @@ export default function SessionPage() {
             name: ex.name,
             muscleGroup: ex.muscleGroup,
             groupId: ex.groupId,
+            ...(isCardio(ex) ? { kind: 'cardio' } : {}),
             notes: '',
-            plannedSets: ex.sets.map((s) => ({
+            plannedSets: isCardio(ex) ? ex.sets.map((s) => ({ minutes: parseFloat(s.minutes) || 20, intensity: s.intensity || 2, reps: '', weight: '' })) : ex.sets.map((s) => ({
               reps: s.reps !== '' && s.reps != null ? s.reps : (s.repsPlaceholder !== '' && s.repsPlaceholder != null ? s.repsPlaceholder : 10),
               weight: s.weight !== '' && s.weight != null ? s.weight : '',
             })),
@@ -282,7 +333,7 @@ export default function SessionPage() {
         const { data: created, error: wErr } = await supabase.from('workouts').insert(newWorkout).select('id').single();
         if (wErr || !created) {
           setSaving(false);
-          toast('Erro ao criar a ficha: ' + (wErr?.message || 'tente de novo.') + ' O treino continua em andamento.', 'error');
+          toast('Erro ao criar a ficha: ' + (wErr?.message || 'tente de novo.'), 'error');
           return;
         }
         createdWorkoutRef.current = { id: created.id, name: newWorkoutName };
@@ -311,7 +362,7 @@ export default function SessionPage() {
     const records = await findNewRecords(supabase, exercises);
     const { error } = await supabase.from('sessions').insert(payload);
     setSaving(false);
-    if (error) { toast('Erro ao salvar sessão: ' + error.message + ' O treino continua em andamento.', 'error'); return; }
+    if (error) { toast('Erro ao salvar sessão: ' + error.message, 'error'); return; }
     createdWorkoutRef.current = null;
     clearActiveSession();
     refreshMyStats(supabase); // atualiza recordes do perfil (se a pessoa tiver um)
@@ -349,7 +400,40 @@ export default function SessionPage() {
   const blocks = groupBlocks(session.exercises);
   const hasHint = (x) => (x.weightPlaceholder !== '' && x.weightPlaceholder != null) || (x.repsPlaceholder !== '' && x.repsPlaceholder != null);
 
+  function renderCardio(ex, ei) {
+    const set = ex.sets[0] || {};
+    const allDone = ex.sets.length > 0 && ex.sets.every((x) => x.done);
+    return (
+      <div className={'ex-card cardio' + (allDone ? ' done' : '')} key={ei}>
+        <div className="head">
+          <div className="ex-title">
+            <strong><Icon name="activity" size={15} /> {ex.name}</strong>
+            <div className="planned">Cardio{ex.plannedSummary ? ' · planejado ' + ex.plannedSummary : ''}</div>
+          </div>
+          <div className="ex-actions">
+            <button className={'btn btn-sm done-all' + (allDone ? ' on' : '')} onClick={() => toggleExerciseDone(ei)}>
+              <Icon name="check" size={14} /> {allDone ? 'Feito' : 'Marcar feito'}
+            </button>
+            <button className="btn btn-sm btn-danger" title="Remover da sessão" onClick={() => removeExerciseFromSession(ei)}><Icon name="trash" /></button>
+          </div>
+        </div>
+        <div className="cardio-fields">
+          <div className="field" style={{ margin: 0 }}><label>Tempo (min)</label><input type="number" min="0" value={set.minutes} onChange={(e) => updateSet(ei, 0, 'minutes', e.target.value)} /></div>
+          <div className="field" style={{ margin: 0 }}>
+            <label>Intensidade</label>
+            <div className="intensity">
+              {INTENSITIES.map((it) => (
+                <button key={it.v} type="button" className={'int-chip' + (Number(set.intensity) === it.v ? ' on' : '')} onClick={() => updateSet(ei, 0, 'intensity', String(it.v))}>{it.label}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function renderExercise(ex, ei) {
+    if (isCardio(ex)) return renderCardio(ex, ei);
     const allDone = ex.sets.length > 0 && ex.sets.every((x) => x.done);
     const doneCount = ex.sets.filter((x) => x.done).length;
     return (
@@ -394,18 +478,18 @@ export default function SessionPage() {
 
   return (
     <div>
-      <div className="card timer-box" style={{ marginBottom: 16 }}>
+      <div className="card timer-box" ref={headRef} style={{ marginBottom: 16 }}>
         <div className="faint">{session.workoutName}</div>
-        <div className="t">{fmtDuration(elapsed)}</div>
-        <div className="row" style={{ justifyContent: 'center', gap: 8, marginTop: 8 }}>
-          <button className="btn" onClick={() => setAddModal('type')}>+ Adicionar exercício</button>
-          <button className="btn btn-danger" onClick={requestFinish}>Finalizar treino</button>
+        <div className="t"><Digits value={fmtDuration(elapsed)} /></div>
+        <div className="session-actions">
+          <button className="btn" onClick={() => setAddModal('type')}>Adicionar exercício</button>
+          <button className="btn btn-success" onClick={() => requestFinish()}>Finalizar treino</button>
+          <button className="btn btn-danger icon-only" title="Cancelar treino" aria-label="Cancelar treino" onClick={cancelSession}><Icon name="trash" /></button>
         </div>
-        <button className="btn btn-sm btn-ghost" style={{ marginTop: 10 }} onClick={cancelSession}>Cancelar treino (não salvar)</button>
       </div>
 
       {!session.exercises.length ? (
-        <div className="empty"><div className="big"><Icon name="dumbbell" size={38} /></div>Nenhum exercício ainda. Use "+ Adicionar exercício" acima.</div>
+        <div className="empty"><div className="big"><Icon name="dumbbell" size={38} /></div>Nenhum exercício ainda.</div>
       ) : (
         blocks.map((blk) => blk.idxs.length > 1 ? (
           <Biset key={blk.key}>
@@ -427,7 +511,31 @@ export default function SessionPage() {
               <Icon name="link" size={22} />
               <div className="main"><h3>Bi-set</h3><div className="faint">Dois exercícios agrupados, feitos em sequência.</div></div>
             </button>
+            <button className="list-item type-choice" onClick={() => startAdd('cardio')}>
+              <Icon name="activity" size={22} />
+              <div className="main"><h3>Cardio</h3><div className="faint">Tempo e intensidade, sem séries.</div></div>
+            </button>
           </div>
+        </Modal>
+      )}
+
+      {addModal === 'cardio' && (
+        <Modal onClose={closeAdd}>
+          <div className="modal-head">
+            <button className="icon-btn" onClick={() => setAddModal('type')} aria-label="Voltar"><Icon name="back" /></button>
+            <h2>Adicionar cardio</h2>
+            <button className="icon-btn" onClick={closeAdd} aria-label="Fechar"><Icon name="x" /></button>
+          </div>
+          <div className="field"><label>Nome</label><input value={cardioDraft.name} onChange={(e) => setCardioDraft({ ...cardioDraft, name: e.target.value })} placeholder="Ex: Esteira" /></div>
+          <div className="preset-row">{CARDIO_PRESETS.map((n) => <button key={n} type="button" onClick={() => setCardioDraft({ ...cardioDraft, name: n })}>{n}</button>)}</div>
+          <div className="field"><label>Tempo (min)</label><input type="number" min="1" value={cardioDraft.minutes} onChange={(e) => setCardioDraft({ ...cardioDraft, minutes: e.target.value })} /></div>
+          <div className="field">
+            <label>Intensidade</label>
+            <div className="intensity">
+              {INTENSITIES.map((it) => <button key={it.v} type="button" className={'int-chip' + (cardioDraft.intensity === it.v ? ' on' : '')} onClick={() => setCardioDraft({ ...cardioDraft, intensity: it.v })}>{it.label}</button>)}
+            </div>
+          </div>
+          <button className="btn btn-primary btn-block" onClick={commitCardio}>Adicionar à sessão</button>
         </Modal>
       )}
 
@@ -515,6 +623,12 @@ export default function SessionPage() {
           <button className="btn btn-primary btn-block" disabled={saving} onClick={finalize}>{saving ? 'Salvando...' : 'Salvar sessão'}</button>
         </Modal>
       )}
+      <div className={'session-pill' + (pill ? ' show' : '')} role="toolbar" aria-label="Controles do treino" aria-hidden={!pill}>
+        <div className="sp-info"><span className="sp-name">{session.workoutName}</span><Digits value={fmtDuration(elapsed)} /></div>
+        <button className="sp-btn" tabIndex={pill ? 0 : -1} title="Adicionar exercício" aria-label="Adicionar exercício" onClick={() => setAddModal('type')}><Icon name="plus" size={18} /></button>
+        <button className="sp-btn ok" tabIndex={pill ? 0 : -1} title="Finalizar treino" aria-label="Finalizar treino" onClick={() => requestFinish()}><Icon name="check" size={18} /></button>
+        <button className="sp-btn bad" tabIndex={pill ? 0 : -1} title="Cancelar treino" aria-label="Cancelar treino" onClick={cancelSession}><Icon name="trash" size={18} /></button>
+      </div>
       {celebration && <CelebrationCard data={celebration} onClose={() => router.push('/dashboard')} />}
     </div>
   );
