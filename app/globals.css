@@ -361,18 +361,21 @@ nav.tabs button:hover{color:var(--text);}
 
 /* ações da sessão e pílula flutuante */
 .session-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;padding:0 14px;}
-.session-actions .btn:not(.icon-only){flex:1 1 0;min-width:0;}
-.session-actions .icon-only{flex:0 0 auto;width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;}
-.session-pill{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);width:max-content;padding:8px 8px 8px 16px;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s;}
+.session-actions{align-items:center;}
+.session-actions .btn-finish{flex:0 1 150px;min-width:0;height:44px;}
+.session-actions .icon-only{flex:0 0 auto;width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;}
+.session-pill{position:fixed;left:50%;top:76px;z-index:45;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);width:max-content;padding:8px 8px 8px 16px;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translate(-50%,-24px);opacity:0;pointer-events:none;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s;}
 .session-pill.show{transform:translate(-50%,0);opacity:1;pointer-events:auto;}
 .sp-info{display:flex;flex-direction:column;min-width:0;line-height:1.15;}
 .sp-name{font-size:11px;color:var(--text-faint);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sp-info .digits{font-family:var(--font-mono);font-size:16px;color:var(--accent);}
 .sp-btn{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--border);background:transparent;color:var(--text);display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;}
 .sp-btn:active{transform:scale(.92);}
-.sp-btn.ok{background:var(--success);border-color:var(--success);color:#0b1a10;}
+.sp-btn.ok{border-color:var(--success);color:var(--success);}
+.sp-btn.ok:active{background:var(--success);color:#0b1a10;}
+.btn-finish{background:transparent;border:1.5px solid var(--success);color:var(--success);font-weight:700;}
+.btn-finish:active{background:var(--success);color:#0b1a10;}
 .sp-btn.bad{color:var(--danger);border-color:var(--danger);}
-@media (max-width:760px){.session-pill{bottom:calc(74px + env(safe-area-inset-bottom));}}
 
 /* cardio */
 .cardio-fields{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;}
