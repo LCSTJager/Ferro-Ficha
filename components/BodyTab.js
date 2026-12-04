@@ -28,6 +28,7 @@ export default function BodyTab() {
   const [zone, setZone] = useState(null); // chave da zona aberta
   const [form, setForm] = useState(null); // 'weight' | 'all' | 'profile'
   const [themeTick, setThemeTick] = useState(0);
+  const [view, setView] = useState('front');
 
   useEffect(() => {
     load();
@@ -154,8 +155,11 @@ export default function BodyTab() {
           <h3 style={{ margin: 0 }}>Medidas</h3>
           <button className="btn btn-sm" onClick={() => setForm('all')}>Registrar tudo</button>
         </div>
-        <p className="faint" style={{ margin: '0 0 8px' }}>Toque numa região para medir e ver a evolução.</p>
-        <BodyFigure sex={sex} latest={latest} active={zone} onPick={setZone} />
+        <div className="seg" style={{ margin: '8px 0 6px' }}>
+          <button className={view === 'front' ? 'on' : ''} onClick={() => setView('front')}>Frente</button>
+          <button className={view === 'back' ? 'on' : ''} onClick={() => setView('back')}>Costas</button>
+        </div>
+        <BodyFigure sex={sex} view={view} latest={latest} active={zone} onPick={setZone} />
       </div>
 
       {(rWaist || rWhtr || rWhr || asym.length > 0) && (

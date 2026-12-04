@@ -391,17 +391,15 @@ nav.tabs button:hover{color:var(--text);}
 .seg button{flex:1;background:transparent;border:none;color:var(--text-dim);padding:9px;border-radius:9px;font-weight:700;font-size:14px;}
 .seg button.on{background:var(--surface2);color:var(--accent);}
 .body-fig{display:block;width:100%;max-width:400px;margin:0 auto;user-select:none;-webkit-tap-highlight-color:transparent;}
-.body-fig .bz{--bz:var(--surface2);cursor:pointer;outline:none;}
-.body-fig .bz.has{--bz:color-mix(in srgb,var(--accent) 24%,var(--surface2));}
-.body-fig .bz-in{stroke:var(--bz);transition:stroke .2s;}
-.body-fig .bz-edge{stroke:var(--border);transition:stroke .2s;}
-.body-fig .bz-path{fill:var(--bz);stroke:var(--border);stroke-width:1.5;stroke-linejoin:round;transition:fill .2s,stroke .2s;}
-.body-fig .bz.sel .bz-edge,.body-fig .bz.sel .bz-path{stroke:var(--accent);}
-.body-fig .bz:active .bz-in{stroke:color-mix(in srgb,var(--accent) 45%,var(--surface2));}
-.body-fig .bz:active .bz-path{fill:color-mix(in srgb,var(--accent) 45%,var(--surface2));}
-.body-fig .bz:focus-visible .bz-edge,.body-fig .bz:focus-visible .bz-path{stroke:var(--accent);}
-.body-fig .bz-static ellipse,.body-fig .bz-static circle{fill:var(--surface2);stroke:var(--border);stroke-width:1.5;}
-.body-fig .bz-static .bz-hair{fill:var(--surface3);}
+.body-fig{--fig-fill:color-mix(in srgb,var(--text) 15%,var(--surface));--fig-hair:color-mix(in srgb,var(--text) 32%,var(--surface));--fig-line:color-mix(in srgb,var(--text) 68%,var(--surface));}
+.body-fig .fb path,.body-fig .fb ellipse{fill:var(--fig-fill);}
+.body-fig .fb .fhair{fill:var(--fig-hair);}
+.body-fig .fl path{fill:none;stroke:var(--fig-line);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;}
+.body-fig .bz{cursor:pointer;outline:none;}
+.body-fig .bt{fill:transparent;stroke:none;transition:fill .2s;}
+.body-fig .bz.sel .bt{fill:color-mix(in srgb,var(--accent) 55%,transparent);stroke:var(--accent);stroke-width:1.5;}
+.body-fig .bz:active .bt{fill:color-mix(in srgb,var(--accent) 60%,transparent);}
+.body-fig .bz:focus-visible .bt{stroke:var(--accent);stroke-width:1.5;}
 .body-fig .bz-chip{cursor:pointer;outline:none;}
 .body-fig .bz-lab{font-size:10px;fill:var(--text-faint);font-family:var(--font-body);}
 .body-fig .bz-val{font-size:12.5px;font-weight:700;fill:var(--text-dim);font-family:var(--font-body);}
