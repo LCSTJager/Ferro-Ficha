@@ -10,7 +10,7 @@ import TrainingCalendar from '@/components/TrainingCalendar';
 import HBars from '@/components/HBars';
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
-import { computeChart, normalizeConfig, describe } from '@/lib/chartBuilder';
+import { computeChart, normalizeConfig, describe, METRICS } from '@/lib/chartBuilder';
 import { lastNMonthKeys, monthKey, monthLabel, getCssVar, fmtDate, calcSessionVolume } from '@/lib/utils';
 
 export default function StatsPage() {
@@ -133,7 +133,7 @@ export default function StatsPage() {
       </div>
       <div className="card chart-card" style={{ marginBottom: 14 }}>
         <h3>Volume total treinado por mês (kg × reps)</h3>
-        <ChartCanvas height={160} deps={[themeTick, JSON.stringify(volumeData)]} draw={(ctx, w, h) => drawLineChart(ctx, w, h, volumeData.labels, volumeData.values, success, faint, text)} />
+        <ChartCanvas height={160} deps={[themeTick, JSON.stringify(volumeData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, volumeData.labels, volumeData.values, success, faint, text, { hi, unit: 'kg' })} />
       </div>
       <div className="card chart-card">
         <div className="row between" style={{ marginBottom: 10 }}>
@@ -142,7 +142,7 @@ export default function StatsPage() {
             {exerciseNames.map((n) => <option key={n}>{n}</option>)}
           </select>
         </div>
-        <ChartCanvas height={180} deps={[themeTick, JSON.stringify(loadData)]} draw={(ctx, w, h) => drawLineChart(ctx, w, h, loadData.labels, loadData.values, accent, faint, text)} />
+        <ChartCanvas height={180} deps={[themeTick, JSON.stringify(loadData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, loadData.labels, loadData.values, accent, faint, text, { hi, unit: 'kg' })} />
       </div>
 
       <div className="section-title" style={{ marginTop: 22 }}>
@@ -170,9 +170,9 @@ export default function StatsPage() {
                 <ChartCanvas
                   height={170}
                   deps={[themeTick, JSON.stringify(data), cfg.type, cfg.color]}
-                  draw={(ctx, w, h) => (cfg.type === 'line'
-                    ? drawLineChart(ctx, w, h, data.labels, data.values, color, faint, text)
-                    : drawBarChart(ctx, w, h, data.labels, data.values, color, faint, text))}
+                  draw={(ctx, w, h, hi) => (cfg.type === 'line'
+                    ? drawLineChart(ctx, w, h, data.labels, data.values, color, faint, text, { hi, unit: METRICS[cfg.metric]?.unit })
+                    : drawBarChart(ctx, w, h, data.labels, data.values, color, faint, text, { hi, unit: METRICS[cfg.metric]?.unit }))}
                 />
               </div>
             );

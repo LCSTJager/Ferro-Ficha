@@ -33,9 +33,9 @@ export default function ChartBuilderModal({ initial, sessions, gyms, muscles, ex
         <ChartCanvas
           height={170}
           deps={[JSON.stringify(data), cfg.type, cfg.color]}
-          draw={(ctx, w, h) => (cfg.type === 'line'
-            ? drawLineChart(ctx, w, h, data.labels, data.values, color, faint, text)
-            : drawBarChart(ctx, w, h, data.labels, data.values, color, faint, text))}
+          draw={(ctx, w, h, hi) => (cfg.type === 'line'
+            ? drawLineChart(ctx, w, h, data.labels, data.values, color, faint, text, { hi, unit: METRICS[cfg.metric]?.unit })
+            : drawBarChart(ctx, w, h, data.labels, data.values, color, faint, text, { hi, unit: METRICS[cfg.metric]?.unit }))}
         />
       </div>
 
