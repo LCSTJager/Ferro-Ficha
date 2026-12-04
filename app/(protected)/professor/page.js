@@ -284,7 +284,7 @@ function ProfessorInner() {
 
   useEffect(() => {
     (async () => {
-      const { data: sess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o middleware já valida)
+      const { data: sess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o proxy já valida)
       const meId = sess?.session?.user?.id;
       const { data } = await supabase.from('teacher_profiles').select('user_id').eq('user_id', meId).maybeSingle();
       setState({ loading: false, meId, teacher: !!data });

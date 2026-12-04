@@ -48,7 +48,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
 
     setSaving(true);
     try {
-      const { data: sess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o middleware já valida)
+      const { data: sess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o proxy já valida)
       const uid = sess?.session?.user?.id;
       if (!uid) throw new Error('Sessão expirada. Entre de novo.');
 
