@@ -11,6 +11,8 @@ const fmtKg = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR') + ' kg';
 export default function CelebrationCard({ data, onClose }) {
   const { text } = useMemo(() => describeVolume(data.volume), [data.volume]);
   const [shown, setShown] = useState(0);
+  const hasVolume = data.volume > 0;
+  const cardioMin = data.cardioMin || 0;
 
   // contagem subindo até o volume (sem animação se a pessoa pediu menos movimento)
   useEffect(() => {
@@ -35,12 +37,21 @@ export default function CelebrationCard({ data, onClose }) {
       <div className="modal confirm-box celebrate">
         <div className="trophy"><Icon name="trophy" size={34} /></div>
         <div className="faint" style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase' }}>Treino concluído</div>
-        <div className="big-number"><Digits value={fmtKg(shown)} reserve={fmtKg(data.volume)} /></div>
-        <p>{text}</p>
+        {hasVolume ? (
+          <>
+            <div className="big-number"><Digits value={fmtKg(shown)} reserve={fmtKg(data.volume)} /></div>
+            <p>{text}{cardioMin > 0 ? '\n\nE completou ' + cardioMin + ' ' + (cardioMin === 1 ? 'minuto' : 'minutos') + ' de cardio.' : ''}</p>
+          </>
+        ) : (
+          <>
+            <div className="big-number"><Digits value={cardioMin + ' min'} /></div>
+            <p>de cardio</p>
+          </>
+        )}
 
-        <div className="mini-stats" style={{ marginBottom: data.records.length ? 12 : 18 }}>
+        <div className="mini-stats" style={{ marginBottom: data.records.length ? 12 : 18, ...(hasVolume ? {} : { gridTemplateColumns: 'repeat(2,1fr)' }) }}>
           <div><div className="n"><Digits value={fmtDuration(data.durationSec)} /></div><div className="l">Duração</div></div>
-          <div><div className="n">{data.sets}</div><div className="l">Séries</div></div>
+          {hasVolume && <div><div className="n">{data.sets}</div><div className="l">Séries</div></div>}
           <div><div className="n">{data.exercises}</div><div className="l">Exercícios</div></div>
         </div>
 
