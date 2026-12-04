@@ -1,9 +1,9 @@
 const SUPABASE = 'https://ziwytmprflhnhxynwwxz.supabase.co';
 
-// CSP em modo "só relatório": não bloqueia nada, apenas avisa no console do
-// navegador o que seria barrado. Depois de um tempo sem avisos, trocar o nome
-// do cabeçalho para Content-Security-Policy para passar a valer de verdade.
-const cspReportOnly = [
+// Política de conteúdo (CSP): o navegador só carrega o que está listado aqui.
+// Se um dia o app passar a usar outro domínio (analytics, fonte, imagem), é
+// preciso incluí-lo na diretiva correspondente.
+const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -13,17 +13,15 @@ const cspReportOnly = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  "frame-ancestors 'none'",
 ].join('; ');
 
 const securityHeaders = [
-  // Valem de verdade desde já:
-  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+  { key: 'Content-Security-Policy', value: csp },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
-  // Só relatório:
-  { key: 'Content-Security-Policy-Report-Only', value: cspReportOnly },
 ];
 
 /** @type {import('next').NextConfig} */
