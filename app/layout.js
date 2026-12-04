@@ -3,7 +3,9 @@ import './globals.css';
 export const metadata = {
   title: 'Ferro & Ficha',
   description: 'Diário de treino de musculação, hospedado, com login pessoal.',
+  appleWebApp: { capable: true, title: 'Ferro & Ficha', statusBarStyle: 'black' },
   icons: {
+    apple: '/apple-touch-icon.png',
     icon:
       "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='28%25' r='75%25'%3E%3Cstop offset='0%25' stop-color='%23ffd75e'/%3E%3Cstop offset='55%25' stop-color='%23F2B705'/%3E%3Cstop offset='100%25' stop-color='%237a5900'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='%2314161A'/%3E%3Ccircle cx='50' cy='50' r='38' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='50' r='38' fill='none' stroke='%2314161A' stroke-width='5'/%3E%3Ccircle cx='50' cy='50' r='13' fill='%2314161A'/%3E%3C/svg%3E",
   },
