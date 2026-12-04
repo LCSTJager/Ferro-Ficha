@@ -6,9 +6,14 @@ import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { normalizeImportedWorkouts } from '@/lib/utils';
+import { cleanOldAvatars } from '@/lib/profile';
+import { clearCache } from '@/lib/cache';
+import { useRouter } from 'next/navigation';
 
 export default function DataPage() {
   const supabase = createClient();
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
   const [pending, setPending] = useState(null); // dados lidos do arquivo, aguardando confirmação
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -117,6 +122,33 @@ export default function DataPage() {
     toast('Backup exportado.', 'success');
   }
 
+  async function deleteAccount() {
+    const ok = await confirmDialog({
+      title: 'Excluir minha conta?',
+      message: 'Isso apaga para sempre sua conta, fichas, academias, histórico, foto, seguidores e comentários. Não dá para desfazer. Se quiser guardar algo, exporte o backup antes.',
+      confirmLabel: 'Excluir tudo',
+      danger: true,
+      typeToConfirm: 'EXCLUIR',
+    });
+    if (!ok) return;
+    setDeleting(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const uid = session?.user?.id;
+      if (uid) await cleanOldAvatars(supabase, uid, null); // fotos primeiro: depois da conta, não há mais permissão
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) throw error;
+      try { localStorage.clear(); } catch { /* ok */ }
+      await supabase.auth.signOut();
+      clearCache();
+      router.push('/login');
+      router.refresh();
+    } catch (e) {
+      setDeleting(false);
+      toast('Não consegui excluir a conta: ' + (e.message || 'erro desconhecido'), 'error');
+    }
+  }
+
   return (
     <div>
       <div className="section-title"><h2>Dados</h2></div>
@@ -133,6 +165,12 @@ export default function DataPage() {
         <h3 style={{ marginTop: 0, fontSize: 16, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Exportar backup</h3>
         <p className="faint" style={{ marginBottom: 10 }}>Baixa um JSON com tudo que está no seu banco hoje — academias, fichas e histórico.</p>
         <button className="btn" disabled={exporting} onClick={exportJSON}>{exporting ? 'Gerando...' : 'Exportar JSON'}</button>
+      </div>
+
+      <div className="card" style={{ marginTop: 14, borderColor: 'var(--danger, #e5484d)' }}>
+        <h3 style={{ marginTop: 0, fontSize: 16, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Excluir minha conta</h3>
+        <p className="faint" style={{ marginBottom: 10 }}>Apaga tudo e encerra seu acesso, sem volta. Exporte o backup antes se quiser guardar seus dados.</p>
+        <button className="btn btn-danger" disabled={deleting} onClick={deleteAccount}>{deleting ? 'Excluindo...' : 'Excluir minha conta'}</button>
       </div>
 
       {pending && (
