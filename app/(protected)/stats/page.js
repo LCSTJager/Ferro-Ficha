@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/client';
 import ChartCanvas from '@/components/ChartCanvas';
 import { drawBarChart, drawLineChart } from '@/lib/charts';
 import ChartBuilderModal from '@/components/ChartBuilderModal';
+import TrainingCalendar from '@/components/TrainingCalendar';
+import HBars from '@/components/HBars';
 import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { computeChart, normalizeConfig, describe } from '@/lib/chartBuilder';
@@ -54,12 +56,6 @@ export default function StatsPage() {
   const success = getCssVar('--success');
   const faint = getCssVar('--text-faint');
   const text = getCssVar('--text');
-
-  const monthsData = useMemo(() => {
-    const keys = lastNMonthKeys(6);
-    const counts = keys.map((k) => sessions.filter((s) => monthKey(s.start_time) === k).length);
-    return { labels: keys.map(monthLabel), counts };
-  }, [sessions]);
 
   const muscleData = useMemo(() => {
     const counts = {};
@@ -127,12 +123,12 @@ export default function StatsPage() {
       <div className="section-title"><h2>Estatísticas</h2></div>
       <div className="grid grid-2" style={{ marginBottom: 14 }}>
         <div className="card chart-card">
-          <h3>Treinos por mês</h3>
-          <ChartCanvas height={160} deps={[themeTick, JSON.stringify(monthsData)]} draw={(ctx, w, h) => drawBarChart(ctx, w, h, monthsData.labels, monthsData.counts, accent, faint, text)} />
+          <h3>Dias treinados</h3>
+          <TrainingCalendar sessions={sessions} />
         </div>
         <div className="card chart-card">
           <h3>Frequência por grupo muscular</h3>
-          <ChartCanvas height={160} deps={[themeTick, JSON.stringify(muscleData)]} draw={(ctx, w, h) => drawBarChart(ctx, w, h, muscleData.labels, muscleData.values, accent2, faint, text)} />
+          <HBars items={muscleData.labels.map((label, i) => ({ label, value: muscleData.values[i] }))} />
         </div>
       </div>
       <div className="card chart-card" style={{ marginBottom: 14 }}>
