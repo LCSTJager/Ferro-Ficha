@@ -16,6 +16,8 @@ html[data-theme="light"]{
 }
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;}
+/* sem o 'elástico' do scroll no iOS/Android: a tela não passa dos limites e o fundo não aparece */
+html,body{overscroll-behavior:none;background:var(--bg);}
 body{background:var(--bg);color:var(--text);font-family:var(--font-body);transition:background .2s,color .2s;}
 h1,h2,h3,.display{font-family:var(--font-display);letter-spacing:0.03em;font-weight:400;}
 .mono{font-family:var(--font-mono);}
