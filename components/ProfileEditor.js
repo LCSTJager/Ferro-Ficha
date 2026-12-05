@@ -3,9 +3,10 @@ import { useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import Modal from '@/components/Modal';
 import Avatar from '@/components/Avatar';
+import PhotoCropper from '@/components/PhotoCropper';
 import { toast } from '@/lib/toast';
 import { CARD_PRESETS, cleanColors, gradientCss, HEX_RE } from '@/lib/cardColor';
-import { USERNAME_RE, cleanUsername, resizeImage, uploadAvatar, cleanOldAvatars, refreshMyStats } from '@/lib/profile';
+import { USERNAME_RE, cleanUsername, uploadAvatar, cleanOldAvatars, refreshMyStats } from '@/lib/profile';
 
 // Criar (profile = null) ou editar o próprio perfil.
 export default function ProfileEditor({ supabase, profile, exerciseNames, onClose, onSaved }) {
@@ -20,19 +21,21 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
   const [cardColors, setCardColors] = useState(cleanColors(profile?.card_colors));
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
+  const [cropFile, setCropFile] = useState(null); // foto escolhida, aguardando corte
 
   async function pickPhoto(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    try {
-      const blob = await resizeImage(file);
-      setPhotoBlob(blob);
-      setPhotoPreview(URL.createObjectURL(blob));
-      setRemovePhoto(false);
-    } catch (err) {
-      toast(err.message, 'error');
-    }
+    if (!file.type.startsWith('image/')) { toast('Escolha um arquivo de imagem.', 'error'); return; }
+    setCropFile(file);
+  }
+
+  function cropped(blob) {
+    setPhotoBlob(blob);
+    setPhotoPreview(URL.createObjectURL(blob));
+    setRemovePhoto(false);
+    setCropFile(null);
   }
 
   function toggleFeatured(name) {
@@ -89,7 +92,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
           {shownPhoto && <button className="btn btn-sm btn-ghost" onClick={() => { setRemovePhoto(true); setPhotoBlob(null); setPhotoPreview(null); }}>Remover</button>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
-        <div className="faint" style={{ fontSize: 11 }}>A foto é opcional. Ela é recortada em quadrado e reduzida antes de enviar.</div>
+        <div className="faint" style={{ fontSize: 11 }}>A foto é opcional. Você escolhe o corte antes de enviar.</div>
       </div>
 
       <div className="field">
@@ -146,6 +149,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
         <div className="faint" style={{ fontSize: 11, marginTop: 6 }}>Para cada um, o perfil mostra a maior carga que você já registrou.</div>
       </div>
 
+      {cropFile && <PhotoCropper file={cropFile} onCancel={(msg) => { setCropFile(null); if (msg) toast(msg, 'error'); }} onDone={cropped} />}
       <button className="btn btn-primary btn-block" disabled={saving} onClick={save}>{saving ? 'Salvando...' : editing ? 'Salvar perfil' : 'Criar perfil'}</button>
     </Modal>
   );
