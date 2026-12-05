@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import Modal from '@/components/Modal';
 import Avatar from '@/components/Avatar';
 import { toast } from '@/lib/toast';
+import { CARD_PRESETS, cleanColors, gradientCss, HEX_RE } from '@/lib/cardColor';
 import { USERNAME_RE, cleanUsername, resizeImage, uploadAvatar, cleanOldAvatars, refreshMyStats } from '@/lib/profile';
 
 // Criar (profile = null) ou editar o próprio perfil.
@@ -16,6 +17,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
   const [photoBlob, setPhotoBlob] = useState(null); // foto nova escolhida
   const [photoPreview, setPhotoPreview] = useState(null);
   const [removePhoto, setRemovePhoto] = useState(false);
+  const [cardColors, setCardColors] = useState(cleanColors(profile?.card_colors));
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
 
@@ -56,7 +58,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
       if (photoBlob) avatarUrl = await uploadAvatar(supabase, uid, photoBlob);
       else if (removePhoto) avatarUrl = null;
 
-      const fields = { display_name: name, bio: bio.trim() || null, avatar_url: avatarUrl, featured_exercises: featured };
+      const fields = { display_name: name, bio: bio.trim() || null, avatar_url: avatarUrl, featured_exercises: featured, card_colors: cleanColors(cardColors) };
       if (editing) {
         const { error } = await supabase.from('profiles').update({ ...fields, updated_at: new Date().toISOString() }).eq('user_id', uid);
         if (error) throw error;
@@ -97,6 +99,36 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
       </div>
       <div className="field"><label>Nome de exibição</label><input value={displayName} maxLength={40} onChange={(e) => setDisplayName(e.target.value)} placeholder="Como você quer aparecer" /></div>
       <div className="field"><label>Bio (opcional)</label><textarea value={bio} maxLength={160} onChange={(e) => setBio(e.target.value)} placeholder="Ex: foco em hipertrofia, treino às 6h" /></div>
+
+      <div className="field">
+        <label>Cor do card (até 2 cores)</label>
+        <div className="swatches">
+          {CARD_PRESETS.map((pr) => {
+            const on = JSON.stringify(cleanColors(cardColors)) === JSON.stringify(pr.colors);
+            return (
+              <button key={pr.id} type="button" className={'swatch' + (on ? ' on' : '')} aria-label={pr.name} title={pr.name}
+                style={pr.colors.length ? { background: gradientCss(pr.colors) } : undefined} onClick={() => setCardColors(pr.colors)}>
+                {!pr.colors.length && <Icon name="x" size={14} />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="color-custom">
+          <label className="color-pick"><span>Cor 1</span>
+            <input type="color" value={HEX_RE.test(cardColors[0] || '') ? cardColors[0] : '#f2b705'} onChange={(e) => setCardColors([e.target.value, ...(cardColors[1] ? [cardColors[1]] : [])])} />
+          </label>
+          {cardColors.length >= 1 && (cardColors[1] ? (
+            <label className="color-pick"><span>Cor 2</span>
+              <input type="color" value={cardColors[1]} onChange={(e) => setCardColors([cardColors[0], e.target.value])} />
+            </label>
+          ) : (
+            <button type="button" className="btn" onClick={() => setCardColors([cardColors[0], '#8a6300'])}>+ Cor</button>
+          ))}
+          {cardColors.length >= 2 && <button type="button" className="btn" onClick={() => setCardColors([cardColors[0]])}>Tirar cor 2</button>}
+          {cardColors.length === 0 && <button type="button" className="btn" onClick={() => setCardColors(['#f2b705'])}>Personalizar</button>}
+        </div>
+        <div className="color-preview" style={{ background: gradientCss(cardColors) || 'var(--surface2)' }} />
+      </div>
 
       <div className="field">
         <label>Exercícios em destaque (até 3)</label>

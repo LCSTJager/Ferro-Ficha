@@ -84,7 +84,7 @@ export default function ProtectedLayout({ children }) {
     <div id="app">
       <header className="topbar">
         <div className="brand" onClick={() => go('/dashboard')} style={{ cursor: 'pointer' }}>
-          <div className="brand-plate"><Icon name="dumbbell" size={18} /></div>
+          <div className="brand-plate" />
           <h1>Ferro & Ficha</h1>
         </div>
         <nav className="tabs">
