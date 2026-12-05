@@ -141,7 +141,7 @@ export default function DashboardPage() {
         <div className="plate"><Icon name="dumbbell" size={30} /></div>
         <div className="info">
           <h2>Bora treinar?</h2>
-          <p>{workouts.length ? 'Escolha uma ficha e comece agora.' : 'Cadastre seu primeiro treino, ou comece um treino livre.'}</p>
+          <p>{workouts.length ? 'Escolha uma ficha e comece agora.' : 'Cadastre sua primeira ficha, ou comece um treino livre.'}</p>
         </div>
         <button className="btn btn-primary go" onClick={() => setShowStartModal(true)}>
           Iniciar treino
@@ -152,12 +152,6 @@ export default function DashboardPage() {
         <div className="stat-card"><div className="num">{monthCount}</div><div className="lbl">Treinos este mês</div></div>
         <div className="stat-card"><div className="num">{workouts.length}</div><div className="lbl">Fichas cadastradas</div></div>
         <div className="stat-card"><div className="num">{last ? fmtDate(last.start_time) : '—'}</div><div className="lbl">Último treino</div></div>
-      </div>
-
-      <div className="grid grid-3" style={{ marginBottom: 18 }}>
-        <button className="btn btn-block" onClick={() => router.push('/workouts')}>Treinos</button>
-        <button className="btn btn-block" onClick={() => router.push('/history')}>Ver histórico</button>
-        <button className="btn btn-block" onClick={() => router.push('/gyms')}>Academias</button>
       </div>
 
       <div className="section-title"><h2>Últimos treinos</h2></div>
@@ -182,7 +176,7 @@ export default function DashboardPage() {
 
       {showStartModal && (
         <Modal onClose={() => setShowStartModal(false)}>
-          <div className="modal-head"><h2>Escolher treino</h2><button className="icon-btn" onClick={() => setShowStartModal(false)} aria-label="Fechar"><Icon name="x" /></button></div>
+          <div className="modal-head"><h2>Escolher ficha</h2><button className="icon-btn" onClick={() => setShowStartModal(false)} aria-label="Fechar"><Icon name="x" /></button></div>
           <div className="grid" style={{ gap: 10, marginBottom: 14 }}>
             {workouts.length ? (
               workouts.map((w) => (
