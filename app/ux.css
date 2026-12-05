@@ -75,3 +75,10 @@ form.row > input{min-height:44px;}
 .hl-l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-top:4px;}
 .hl-d{font-size:11px;white-space:nowrap;color:var(--text-faint);margin-top:2px;}
 @media (max-width:420px){.hl-n{font-size:22px;}}
+
+/* logo do topo igual ao do início: anilha dourada com halter */
+.brand-plate{display:flex;align-items:center;justify-content:center;color:var(--accent-ink);background:radial-gradient(circle at 32% 28%,#ffd75e,var(--accent) 55%,#7a5900 100%);box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--border);}
+
+/* diálogo de confirmação: botões nunca estouram a caixa */
+.confirm-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+.confirm-actions .btn{white-space:normal;min-width:0;padding:0 10px;}

@@ -49,7 +49,7 @@ function SharedWorkout() {
     return (
       <div className="empty">
         Não consegui abrir essa ficha: {errMsg}
-        <div style={{ marginTop: 14 }}><button className="btn" onClick={() => router.push('/workouts')}>Treinos</button></div>
+        <div style={{ marginTop: 14 }}><button className="btn" onClick={() => router.push('/workouts')}>Fichas</button></div>
       </div>
     );
   }
@@ -59,7 +59,7 @@ function SharedWorkout() {
       <div className="empty">
         <div className="big"><Icon name="clipboard" size={38} /></div>
         Link inválido ou desativado. Peça para quem compartilhou gerar um novo.
-        <div style={{ marginTop: 14 }}><button className="btn" onClick={() => router.push('/workouts')}>Treinos</button></div>
+        <div style={{ marginTop: 14 }}><button className="btn" onClick={() => router.push('/workouts')}>Fichas</button></div>
       </div>
     );
   }

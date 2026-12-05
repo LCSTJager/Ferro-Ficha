@@ -25,7 +25,7 @@ const TAB_PAGES = {
 // "also": outras rotas que deixam a aba marcada (Academias e Dados agora moram em Perfil)
 const TABS = [
   { id: 'dashboard', href: '/dashboard', label: 'Início', icon: 'home' },
-  { id: 'workouts', href: '/workouts', label: 'Treinos', icon: 'clipboard' },
+  { id: 'workouts', href: '/workouts', label: 'Fichas', icon: 'clipboard' },
   { id: 'history', href: '/history', label: 'Histórico', icon: 'clock' },
   { id: 'stats', href: '/stats', label: 'Estatísticas', icon: 'chart' },
   { id: 'profile', href: '/perfil', label: 'Perfil', icon: 'user', also: ['/gyms', '/data', '/professor'] },
@@ -84,7 +84,7 @@ export default function ProtectedLayout({ children }) {
     <div id="app">
       <header className="topbar">
         <div className="brand" onClick={() => go('/dashboard')} style={{ cursor: 'pointer' }}>
-          <div className="brand-plate" />
+          <div className="brand-plate"><Icon name="dumbbell" size={18} /></div>
           <h1>Ferro & Ficha</h1>
         </div>
         <nav className="tabs">

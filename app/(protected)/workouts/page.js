@@ -37,7 +37,7 @@ export default function WorkoutsPage() {
   async function load() {
     if (!peek('workouts')) setLoading(true);
     const { data, error } = await supabase.from('workouts').select('*').order('created_at', { ascending: false });
-    if (error) toast('Erro ao carregar treinos.', 'error');
+    if (error) toast('Erro ao carregar fichas.', 'error');
     setWorkouts(data || []);
     if (!error) put('workouts', data || []);
     setLoading(false);
@@ -66,7 +66,7 @@ export default function WorkoutsPage() {
     };
     const { error } = await supabase.from('workouts').insert(copy);
     if (error) { toast('Erro ao duplicar.', 'error'); return; }
-    toast('Treino duplicado.');
+    toast('Ficha duplicada.');
     load();
   }
 
@@ -118,15 +118,15 @@ export default function WorkoutsPage() {
   }
 
   async function remove(id) {
-    if (!(await confirmDialog({ title: 'Excluir treino?', message: 'Sessões já registradas no histórico não são apagadas.', confirmLabel: 'Excluir' }))) return;
+    if (!(await confirmDialog({ title: 'Excluir ficha?', message: 'Sessões já registradas no histórico não são apagadas.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('workouts').delete().eq('id', id);
     if (error) { toast('Erro ao excluir.', 'error'); return; }
-    toast('Treino excluído.');
+    toast('Ficha excluída.');
     load();
   }
 
   async function saveWorkout() {
-    if (!draft.name.trim()) { toast('Dê um nome ao treino.', 'error'); return; }
+    if (!draft.name.trim()) { toast('Dê um nome à ficha.', 'error'); return; }
     const category = draft.category === '__custom__' ? (draft.customCategory.trim() || 'Personalizada') : draft.category;
     const payload = { name: draft.name.trim(), category, description: draft.description.trim(), exercises: draft.exercises };
     if (draft.id) {
@@ -137,7 +137,7 @@ export default function WorkoutsPage() {
       if (error) { toast('Erro ao salvar.', 'error'); return; }
     }
     setDraft(null);
-    toast('Treino salvo.', 'success');
+    toast('Ficha salva.', 'success');
     load();
   }
 
@@ -210,17 +210,18 @@ export default function WorkoutsPage() {
   return (
     <div>
       <div className="section-title">
-        <h2>Treinos</h2>
+        <h2>Fichas</h2>
         <div className="row" style={{ display: 'flex', gap: 8 }}>
           <button className="btn" onClick={() => setReceive({ value: '' })}><Icon name="download" /> Receber</button>
           <button className="btn btn-primary" onClick={openNew}>+ Novo</button>
+          <MoreMenu items={[{ label: 'Academias', icon: 'building', onClick: () => router.push('/gyms') }]} />
         </div>
       </div>
 
       {loading ? (
         <SkeletonRows rows={4} />
       ) : !workouts.length ? (
-        <div className="empty"><div className="big"><Icon name="clipboard" size={38} /></div>Nenhum treino cadastrado. Crie o primeiro!</div>
+        <div className="empty"><div className="big"><Icon name="clipboard" size={38} /></div>Nenhuma ficha cadastrada. Crie a primeira!</div>
       ) : (
         <div className="grid" style={{ gap: 10 }}>
           {workouts.map((w) => (
@@ -241,8 +242,8 @@ export default function WorkoutsPage() {
 
       {draft && !exDraft && (
         <Modal onClose={() => setDraft(null)}>
-          <div className="modal-head"><h2>{draft.id ? 'Editar treino' : 'Novo treino'}</h2><button className="icon-btn" onClick={() => setDraft(null)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <div className="field"><label>Nome do treino</label><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex: Push Day A" /></div>
+          <div className="modal-head"><h2>{draft.id ? 'Editar ficha' : 'Nova ficha'}</h2><button className="icon-btn" onClick={() => setDraft(null)} aria-label="Fechar"><Icon name="x" /></button></div>
+          <div className="field"><label>Nome da ficha</label><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex: Push Day A" /></div>
           <div className="grid grid-2">
             <div className="field">
               <label>Categoria</label>

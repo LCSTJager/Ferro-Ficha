@@ -92,7 +92,6 @@ export default function PerfilPage() {
     <div className="perfil-page">
       <div className="section-title"><h2>Perfil</h2>
         <MoreMenu items={[
-          { label: 'Academias', icon: 'building', onClick: () => router.push('/gyms') },
           { label: 'Dados', icon: 'database', onClick: () => router.push('/data') },
           { label: light ? 'Tema escuro' : 'Tema claro', icon: light ? 'moon' : 'sun', onClick: toggleTheme },
           { label: 'Sair', icon: 'logout', onClick: signOut },

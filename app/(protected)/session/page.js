@@ -300,8 +300,8 @@ export default function SessionPage() {
       message: registered
         ? 'Tudo o que você registrou será descartado. Não dá para desfazer.'
         : 'O treino em andamento será descartado.',
-      confirmLabel: 'Descartar treino',
-      cancelLabel: 'Continuar treinando',
+      confirmLabel: 'Cancelar treino',
+      cancelLabel: 'Continuar',
     });
     if (!ok) return;
     createdWorkoutRef.current = null;
