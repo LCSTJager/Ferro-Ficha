@@ -9,6 +9,7 @@ import ChartBuilderModal from '@/components/ChartBuilderModal';
 import TrainingCalendar from '@/components/TrainingCalendar';
 import HBars from '@/components/HBars';
 import { toast } from '@/lib/toast';
+import { fmtVolume } from '@/lib/profile';
 import { confirmDialog } from '@/lib/confirm';
 import { computeChart, normalizeConfig, describe, METRICS } from '@/lib/chartBuilder';
 import { lastNMonthKeys, monthKey, monthLabel, getCssVar, fmtDate, calcSessionVolume } from '@/lib/utils';
@@ -84,6 +85,26 @@ export default function StatsPage() {
     return { labels: points.map((p) => p.label), values: points.map((p) => p.value) };
   }, [sessions, selectedExercise]);
 
+  // números-chave do topo: mês atual vs. anterior e semana corrente
+  const headline = useMemo(() => {
+    const now = new Date();
+    const cur = monthKey(now.toISOString());
+    const prevD = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prev = monthKey(prevD.toISOString());
+    const vol = (s) => s.total_volume ?? calcSessionVolume(s.exercises);
+    const inMonth = (k) => sessions.filter((s) => monthKey(s.start_time) === k);
+    const curS = inMonth(cur), prevS = inMonth(prev);
+    const monday = new Date(now); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const week = sessions.filter((s) => new Date(s.start_time) >= monday).length;
+    const delta = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
+    return {
+      count: curS.length, countD: delta(curS.length, prevS.length),
+      vol: curS.reduce((t, s) => t + vol(s), 0), volD: delta(curS.reduce((t, s) => t + vol(s), 0), prevS.reduce((t, s) => t + vol(s), 0)),
+      week,
+    };
+  }, [sessions]);
+  const deltaText = (d) => (d == null ? 'novo no mês' : (d >= 0 ? '↑ ' : '↓ ') + Math.abs(d) + '% vs mês ant.');
+
   const muscles = useMemo(() => [...new Set(sessions.flatMap((s) => (s.exercises || []).map((e) => e.muscleGroup).filter(Boolean)))].sort(), [sessions]);
 
   async function saveChart(config) {
@@ -127,6 +148,11 @@ export default function StatsPage() {
   return (
     <div>
       <div className="section-title"><h2>Estatísticas</h2></div>
+      <div className="headline">
+        <div className="hl-main"><div className="hl-n">{headline.count}</div><div className="hl-l">Treinos no mês</div><div className="hl-d">{deltaText(headline.countD)}</div></div>
+        <div className="hl-main"><div className="hl-n">{fmtVolume(headline.vol)}</div><div className="hl-l">Volume no mês</div><div className="hl-d">{deltaText(headline.volD)}</div></div>
+        <div className="hl-main"><div className="hl-n">{headline.week}</div><div className="hl-l">Nesta semana</div><div className="hl-d">desde segunda</div></div>
+      </div>
       <div className="grid grid-2" style={{ marginBottom: 14 }}>
         <div className="card chart-card">
           <h3>Dias treinados</h3>
