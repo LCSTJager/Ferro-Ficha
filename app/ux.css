@@ -67,3 +67,11 @@ form.row > input{min-height:44px;}
 /* aviso com ação (Desfazer) */
 .toast{display:flex;align-items:center;gap:14px;}
 .toast-action{background:transparent;border:none;color:var(--accent);font-weight:700;font-size:13px;padding:6px 4px;min-height:32px;}
+
+/* estatísticas: 3 números-chave antes dos gráficos */
+.headline{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.hl-main{background:var(--surface2);border-radius:var(--radius);padding:12px 10px;min-width:0;}
+.hl-n{font-size:28px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hl-l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-top:4px;}
+.hl-d{font-size:11px;white-space:nowrap;color:var(--text-faint);margin-top:2px;}
+@media (max-width:420px){.hl-n{font-size:22px;}}
