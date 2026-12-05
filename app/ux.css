@@ -3,7 +3,7 @@
 .more-btn:hover,.more-btn[aria-expanded="true"]{background:var(--surface2);color:var(--text);}
 .more-btn:active{transform:scale(.94);}
 .more-menu{position:fixed;z-index:70;width:200px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:more-pop .14s ease-out;transform-origin:top right;}
-.more-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;background:transparent;border:none;border-radius:9px;color:var(--text);font-size:14px;font-weight:600;text-align:left;}
+.more-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;background:transparent;border:none;border-radius:9px;color:var(--text);font-size:15px;font-weight:600;text-align:left;}
 .more-menu button:hover,.more-menu button:active{background:var(--surface2);}
 .more-menu button.danger{color:var(--danger);}
 .more-menu button:disabled{opacity:.45;}
@@ -27,7 +27,7 @@
 .ex-collapsed.done .ex-mark{background:var(--success);border-color:var(--success);color:#0b1a10;}
 .ex-collapsed .ex-sum{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .ex-collapsed .ex-sum strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ex-collapsed .ex-sum small{font-size:12px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ex-collapsed .ex-sum small{font-size:13px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .ex-collapsed.done .ex-sum strong{color:var(--text-dim);}
 .ex-collapsed > .ic:last-child{color:var(--text-faint);flex:0 0 auto;}
 
@@ -58,7 +58,7 @@
 .perfil-page .pr-chip .ic,.perfil-page .pr-row .ic,.perfil-page .link-row .ic,.perfil-page .avatar-fallback{color:var(--accent);}
 
 /* botões: todos com a mesma altura e o mesmo corpo de texto */
-.btn,.btn-sm{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;font-size:14px;line-height:1.1;border-radius:10px;white-space:nowrap;}
+.btn,.btn-sm{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;font-size:15px;line-height:1.1;border-radius:10px;white-space:nowrap;}
 .btn .ic,.btn svg{flex:0 0 auto;}
 .btn.icon-only{padding:0;min-width:44px;}
 form.row > input{min-height:44px;}
