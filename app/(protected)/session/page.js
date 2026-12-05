@@ -210,10 +210,18 @@ export default function SessionPage() {
     if (ok) requestFinish(after);
   }
   async function removeExerciseFromSession(ei) {
-    if (!(await confirmDialog({ title: 'Remover exercício?', message: `"${session.exercises[ei].name}" sai desta sessão e as séries já registradas dele se perdem.`, confirmLabel: 'Remover' }))) return;
+    const removed = structuredClone(session.exercises[ei]);
     const next = structuredClone(session);
     next.exercises.splice(ei, 1);
     persist(next);
+    toast('Exercício removido.', '', {
+      label: 'Desfazer',
+      onClick: () => {
+        const cur = structuredClone(loadActiveSession() || next);
+        cur.exercises.splice(Math.min(ei, cur.exercises.length), 0, removed);
+        persist(cur);
+      },
+    });
   }
   function buildLibraryEx(e) {
     const plannedSets = e.plannedSets || [];
