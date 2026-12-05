@@ -76,9 +76,26 @@ form.row > input{min-height:44px;}
 .hl-d{font-size:11px;white-space:nowrap;color:var(--text-faint);margin-top:2px;}
 @media (max-width:420px){.hl-n{font-size:22px;}}
 
-/* logo do topo igual ao do início: anilha dourada com halter */
-.brand-plate{display:flex;align-items:center;justify-content:center;color:var(--accent-ink);background:radial-gradient(circle at 32% 28%,#ffd75e,var(--accent) 55%,#7a5900 100%);box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--border);}
+/* logo do topo = anilha do ícone do app: disco dourado com furo no meio */
+.brand-plate{position:relative;background:radial-gradient(circle at 32% 28%,#ffd75e,var(--accent) 55%,#7a5900 100%);box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--border);}
+.brand-plate::after{content:'';position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:50%;background:#14161a;box-shadow:inset 0 1px 2px rgba(0,0,0,.6);}
 
 /* diálogo de confirmação: botões nunca estouram a caixa */
 .confirm-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
 .confirm-actions .btn{white-space:normal;min-width:0;padding:0 10px;}
+
+/* cor do card de perfil */
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 12px;}
+.swatch{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--text-dim);background:var(--surface2);}
+.swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent);}
+.color-custom{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.color-pick{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--text-dim);}
+.color-pick input[type=color]{width:44px;height:44px;padding:2px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);}
+.color-preview{height:36px;border-radius:10px;margin-top:12px;border:1px solid var(--border);}
+.profile-tint{border-radius:var(--radius);}
+.profile-tint.tinted{padding:16px;margin-bottom:6px;}
+.tinted .faint{color:var(--text-faint);}
+.tinted .mini-stats>div,.tinted .pr-row{background:var(--tile);border-color:transparent;}
+.tinted .mini-stats .n,.tinted .pr-row .ic,.perfil-page .tinted .mini-stats .n,.perfil-page .tinted .pr-row .ic{color:var(--text);}
+.tinted .mini-stats .l,.tinted .follow-counts button{color:var(--text-dim);}
+.tinted .follow-counts b,.tinted h2,.tinted h3{color:var(--text);}

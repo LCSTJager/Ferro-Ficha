@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { SkeletonProfile } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
 import MoreMenu from '@/components/MoreMenu';
+import { cardTint } from '@/lib/cardColor';
 import ProfileEditor from '@/components/ProfileEditor';
 import ProfileModal from '@/components/ProfileModal';
 import CoachingSection from '@/components/CoachingSection';
@@ -88,10 +89,13 @@ export default function PerfilPage() {
 
   const prs = Array.isArray(profile?.prs) ? profile.prs : [];
 
+  const tint = cardTint(profile?.card_colors);
+
   return (
     <div className="perfil-page">
       <div className="section-title"><h2>Perfil</h2>
         <MoreMenu items={[
+          ...(profile ? [{ label: 'Editar perfil', icon: 'edit', onClick: () => setEditor(true) }] : []),
           { label: 'Dados', icon: 'database', onClick: () => router.push('/data') },
           { label: light ? 'Tema escuro' : 'Tema claro', icon: light ? 'moon' : 'sun', onClick: toggleTheme },
           { label: 'Sair', icon: 'logout', onClick: signOut },
@@ -106,7 +110,7 @@ export default function PerfilPage() {
           <button className="btn btn-primary" onClick={() => setEditor(true)}>Criar perfil</button>
         </div>
       ) : (
-        <div className="card" style={{ marginBottom: 14 }}>
+        <div className={'card' + (tint ? ' ' + tint.className : '')} style={{ marginBottom: 14, ...(tint?.style || {}) }}>
           <div className="profile-head">
             <Avatar url={profile.avatar_url} name={profile.display_name} size={84} />
             <h2>{profile.display_name}</h2>
@@ -116,7 +120,6 @@ export default function PerfilPage() {
               <button onClick={() => setModal({ type: 'list', userId: meId, kind: 'followers' })}><b>{social.followers}</b> seguidores</button>
               <button onClick={() => setModal({ type: 'list', userId: meId, kind: 'following' })}><b>{social.following}</b> seguindo</button>
             </div>
-            <button className="btn btn-sm" onClick={() => setEditor(true)}><Icon name="edit" /> Editar</button>
           </div>
 
           <div className="mini-stats">

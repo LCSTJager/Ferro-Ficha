@@ -1,4 +1,5 @@
 'use client';
+import { cardTint } from '@/lib/cardColor';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { SkeletonProfile, SkeletonRows } from '@/components/Skeleton';
@@ -73,8 +74,10 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
     onChanged?.();
   }
 
+  const tint = cardTint(profile.card_colors);
   return (
     <>
+      <div className={'profile-tint' + (tint ? ' ' + tint.className : '')} style={tint?.style}>
       <div className="profile-head">
         <Avatar url={profile.avatar_url} name={profile.display_name} size={84} />
         <h2>{profile.display_name}</h2>
@@ -94,6 +97,7 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
       {prs.length ? prs.map((p) => (
         <div className="pr-row" key={p.name}><Icon name="trophy" size={16} /><span>{p.name}</span><span className="kg">{fmtKg(p.kg)}</span></div>
       )) : <div className="faint" style={{ fontSize: 13, marginBottom: 8 }}>Ainda sem recordes registrados.</div>}
+      </div>
       {userId !== meId && (
         <button className={'btn btn-block ' + (data.iFollow ? '' : 'btn-primary')} style={{ marginTop: 14 }} disabled={busy} onClick={toggle}>
           {data.iFollow ? 'Deixar de seguir' : 'Seguir'}

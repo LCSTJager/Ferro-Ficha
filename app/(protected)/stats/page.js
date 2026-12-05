@@ -8,6 +8,7 @@ import { drawBarChart, drawLineChart } from '@/lib/charts';
 import ChartBuilderModal from '@/components/ChartBuilderModal';
 import TrainingCalendar from '@/components/TrainingCalendar';
 import HBars from '@/components/HBars';
+import MoreMenu from '@/components/MoreMenu';
 import { toast } from '@/lib/toast';
 import { fmtVolume } from '@/lib/profile';
 import { confirmDialog } from '@/lib/confirm';
@@ -28,6 +29,17 @@ export default function StatsPage() {
   const [hidden, setHidden] = useState([]); // gráficos padrão que o usuário tirou
   const hideKey = 'ferroficha_hidden_charts';
   useEffect(() => { try { setHidden(JSON.parse(localStorage.getItem(hideKey) || '[]')); } catch { /* ignora */ } }, []);
+  const [order, setOrder] = useState([]); // ordem escolhida (ids de cards)
+  const orderKey = 'ferroficha_chart_order';
+  useEffect(() => { try { setOrder(JSON.parse(localStorage.getItem(orderKey) || '[]')); } catch { /* ignora */ } }, []);
+  function move(ids, id, dir) {
+    const i = ids.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    const next = [...ids];
+    [next[i], next[j]] = [next[j], next[i]];
+    setOrder(next);
+    try { localStorage.setItem(orderKey, JSON.stringify(next)); } catch { /* ignora */ }
+  }
   function saveHidden(list) { setHidden(list); try { localStorage.setItem(hideKey, JSON.stringify(list)); } catch { /* ignora */ } }
   function hideDefault(id) {
     saveHidden([...hidden, id]);
@@ -129,6 +141,13 @@ export default function StatsPage() {
     toast('Gráfico salvo.', 'success');
   }
 
+  // cards visíveis na ordem escolhida (o que não tem posição salva vai para o fim)
+  const cardIds = (() => {
+    const base = [...['muscle', 'volume', 'load'].filter((d) => !hidden.includes(d)), ...charts.map((c) => 'c:' + c.id)];
+    const rank = (id) => { const i = order.indexOf(id); return i < 0 ? 1e6 + base.indexOf(id) : i; };
+    return [...base].sort((a, b) => rank(a) - rank(b));
+  })();
+
   async function removeChart(c) {
     const { error } = await supabase.from('user_charts').delete().eq('id', c.id);
     if (error) { toast('Erro ao excluir: ' + error.message, 'error'); return; }
@@ -170,48 +189,55 @@ export default function StatsPage() {
       </div>
 
       <div className="grid grid-2">
-        {!hidden.includes('muscle') && (
-          <div className="card chart-card">
-            <div className="row between" style={{ marginBottom: 10 }}>
-              <h3 style={{ margin: 0 }}>Frequência por grupo muscular</h3>
-              <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => hideDefault('muscle')}><Icon name="trash" /></button>
+        {cardIds.map((id, pos) => {
+          const menu = (extra, onDelete) => (
+            <MoreMenu items={[
+              ...extra,
+              { label: 'Mover para cima', icon: 'up', disabled: pos === 0, onClick: () => move(cardIds, id, -1) },
+              { label: 'Mover para baixo', icon: 'down', disabled: pos === cardIds.length - 1, onClick: () => move(cardIds, id, 1) },
+              { label: 'Excluir', icon: 'trash', danger: true, onClick: onDelete },
+            ]} />
+          );
+          if (id === 'muscle') return (
+            <div className="card chart-card" key={id}>
+              <div className="row between" style={{ marginBottom: 10 }}>
+                <h3 style={{ margin: 0 }}>Frequência por grupo muscular</h3>
+                {menu([], () => hideDefault('muscle'))}
+              </div>
+              <HBars items={muscleData.labels.map((label, i) => ({ label, value: muscleData.values[i] }))} />
             </div>
-            <HBars items={muscleData.labels.map((label, i) => ({ label, value: muscleData.values[i] }))} />
-          </div>
-        )}
-        {!hidden.includes('volume') && (
-          <div className="card chart-card">
-            <div className="row between" style={{ marginBottom: 10 }}>
-              <h3 style={{ margin: 0 }}>Volume por mês (kg × reps)</h3>
-              <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => hideDefault('volume')}><Icon name="trash" /></button>
+          );
+          if (id === 'volume') return (
+            <div className="card chart-card" key={id}>
+              <div className="row between" style={{ marginBottom: 10 }}>
+                <h3 style={{ margin: 0 }}>Volume por mês (kg × reps)</h3>
+                {menu([], () => hideDefault('volume'))}
+              </div>
+              <ChartCanvas height={160} deps={[themeTick, JSON.stringify(volumeData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, volumeData.labels, volumeData.values, success, faint, text, { hi, unit: 'kg' })} />
             </div>
-            <ChartCanvas height={160} deps={[themeTick, JSON.stringify(volumeData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, volumeData.labels, volumeData.values, success, faint, text, { hi, unit: 'kg' })} />
-          </div>
-        )}
-        {!hidden.includes('load') && (
-          <div className="card chart-card">
-            <div className="row between" style={{ marginBottom: 10, gap: 8 }}>
-              <select style={{ width: 'auto', minWidth: 0, flex: 1 }} value={selectedExercise} onChange={(e) => setSelectedExercise(e.target.value)} aria-label="Exercício">
-                {exerciseNames.map((n) => <option key={n}>{n}</option>)}
-              </select>
-              <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => hideDefault('load')}><Icon name="trash" /></button>
+          );
+          if (id === 'load') return (
+            <div className="card chart-card" key={id}>
+              <div className="row between" style={{ marginBottom: 10, gap: 8 }}>
+                <select style={{ width: 'auto', minWidth: 0, flex: 1 }} value={selectedExercise} onChange={(e) => setSelectedExercise(e.target.value)} aria-label="Exercício">
+                  {exerciseNames.map((n) => <option key={n}>{n}</option>)}
+                </select>
+                {menu([], () => hideDefault('load'))}
+              </div>
+              <h3 style={{ margin: '0 0 6px' }}>Evolução de carga</h3>
+              <ChartCanvas height={180} deps={[themeTick, JSON.stringify(loadData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, loadData.labels, loadData.values, accent, faint, text, { hi, unit: 'kg' })} />
             </div>
-            <h3 style={{ margin: '0 0 6px' }}>Evolução de carga</h3>
-            <ChartCanvas height={180} deps={[themeTick, JSON.stringify(loadData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, loadData.labels, loadData.values, accent, faint, text, { hi, unit: 'kg' })} />
-          </div>
-        )}
-        {charts.map((c) => {
+          );
+          const c = charts.find((x) => 'c:' + x.id === id);
+          if (!c) return null;
           const cfg = normalizeConfig(c.config);
           const data = computeChart(cfg, sessions, gyms);
           const color = cfg.color === 'accent' ? accent : cfg.color === 'accent2' ? accent2 : success;
           return (
-            <div className="card chart-card" key={c.id}>
+            <div className="card chart-card" key={id}>
               <div className="row between" style={{ marginBottom: 2 }}>
                 <h3 style={{ margin: 0 }}>{cfg.title}</h3>
-                <div className="row" style={{ gap: 6 }}>
-                  <button className="btn btn-sm" title="Editar" onClick={() => setBuilder({ id: c.id, ...cfg })}><Icon name="edit" /></button>
-                  <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => removeChart(c)}><Icon name="trash" /></button>
-                </div>
+                {menu([{ label: 'Editar', icon: 'edit', onClick: () => setBuilder({ id: c.id, ...cfg }) }], () => removeChart(c))}
               </div>
               <div className="faint" style={{ fontSize: 13, marginBottom: 8 }}>{describe(cfg)}</div>
               <ChartCanvas

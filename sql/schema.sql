@@ -484,3 +484,11 @@ end $$;
 
 revoke all on function delete_my_account() from public, anon;
 grant execute on function delete_my_account() to authenticated;
+
+-- cor do card de perfil: até 2 cores hex (sólido ou degradê)
+alter table public.profiles add column if not exists card_colors text[] not null default '{}';
+alter table public.profiles drop constraint if exists profiles_card_colors_check;
+alter table public.profiles add constraint profiles_card_colors_check
+  check (cardinality(card_colors) <= 2 and array_to_string(card_colors, '') ~ '^(#[0-9a-fA-F]{6}){0,2}$');
+grant insert (card_colors) on public.profiles to authenticated;
+grant update (card_colors) on public.profiles to authenticated;
