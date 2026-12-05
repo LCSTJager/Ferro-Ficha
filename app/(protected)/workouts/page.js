@@ -298,7 +298,7 @@ export default function WorkoutsPage() {
             })
           )}
 
-          <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={saveWorkout}>Salvar treino</button>
+          <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={saveWorkout}>Salvar</button>
         </Modal>
       )}
 
@@ -337,7 +337,7 @@ export default function WorkoutsPage() {
               </div>
             </div>
             <div className="field"><label>Observações</label><textarea value={exDraft.notes} onChange={(e) => setExDraft({ ...exDraft, notes: e.target.value })} /></div>
-            <button className="btn btn-primary btn-block" onClick={saveExercise}>Salvar exercício</button>
+            <button className="btn btn-primary btn-block" onClick={saveExercise}>Salvar</button>
           </>) : (<>
           <div className="field">
             <label>Grupo muscular</label>
@@ -357,9 +357,9 @@ export default function WorkoutsPage() {
               <button className="btn btn-sm btn-danger" disabled={exDraft.sets.length <= 1} onClick={() => removeDraftSet(i)} title="Remover série"><Icon name="x" /></button>
             </div>
           ))}
-          <button className="btn btn-sm" style={{ margin: '6px 0 12px' }} onClick={addDraftSet}>+ Adicionar série</button>
+          <button className="btn btn-sm" style={{ margin: '6px 0 12px' }} onClick={addDraftSet}>+ Série</button>
           <div className="field"><label>Observações</label><textarea value={exDraft.notes} onChange={(e) => setExDraft({ ...exDraft, notes: e.target.value })} /></div>
-          <button className="btn btn-primary btn-block" onClick={saveExercise}>Salvar exercício</button>
+          <button className="btn btn-primary btn-block" onClick={saveExercise}>Salvar</button>
           </>)}
         </Modal>
       )}
@@ -371,8 +371,8 @@ export default function WorkoutsPage() {
           <div className="field"><label>Link</label><input readOnly value={share.link} onFocus={(e) => e.target.select()} /></div>
           <div className="grid" style={{ gap: 8 }}>
             <button className="btn btn-primary btn-block" onClick={copyLink}>Copiar link</button>
-            {typeof navigator !== 'undefined' && navigator.share && <button className="btn btn-block" onClick={nativeShare}>Enviar por outro app</button>}
-            <button className="btn btn-danger btn-block" onClick={stopSharing}>Parar de compartilhar</button>
+            {typeof navigator !== 'undefined' && navigator.share && <button className="btn btn-block" onClick={nativeShare}>Compartilhar</button>}
+            <button className="btn btn-danger btn-block" onClick={stopSharing}>Parar</button>
           </div>
         </Modal>
       )}

@@ -155,7 +155,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-3" style={{ marginBottom: 18 }}>
-        <button className="btn btn-block" onClick={() => router.push('/workouts')}>Gerenciar treinos</button>
+        <button className="btn btn-block" onClick={() => router.push('/workouts')}>Treinos</button>
         <button className="btn btn-block" onClick={() => router.push('/history')}>Ver histórico</button>
         <button className="btn btn-block" onClick={() => router.push('/gyms')}>Academias</button>
       </div>
@@ -195,7 +195,7 @@ export default function DashboardPage() {
               <div className="faint">Nenhuma ficha cadastrada ainda.</div>
             )}
           </div>
-          <button className="btn btn-block" onClick={() => guardedStart(startEmptySession)}>Iniciar treino vazio (sem ficha)</button>
+          <button className="btn btn-block" onClick={() => guardedStart(startEmptySession)}>Treino livre</button>
         </Modal>
       )}
 

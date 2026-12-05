@@ -55,7 +55,7 @@ export default function GymsPage() {
 
   return (
     <div>
-      <div className="section-title"><h2>Academias</h2><button className="btn btn-primary" onClick={openNew}>+ Nova academia</button></div>
+      <div className="section-title"><h2>Academias</h2><button className="btn btn-primary" onClick={openNew}>+ Academia</button></div>
       {loading ? (
         <SkeletonRows rows={3} />
       ) : !gyms.length ? (

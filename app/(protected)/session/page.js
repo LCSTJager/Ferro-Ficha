@@ -421,7 +421,7 @@ export default function SessionPage() {
     return (
       <div className="empty">
         <div className="big"><Icon name="dumbbell" size={38} /></div>Nenhum treino em andamento.
-        <div style={{ marginTop: 14 }}><button className="btn btn-primary" onClick={() => router.push('/dashboard')}>Voltar ao início</button></div>
+        <div style={{ marginTop: 14 }}><button className="btn btn-primary" onClick={() => router.push('/dashboard')}>Início</button></div>
       </div>
     );
   }
@@ -597,7 +597,7 @@ export default function SessionPage() {
               {INTENSITIES.map((it) => <button key={it.v} type="button" className={'int-chip' + (cardioDraft.intensity === it.v ? ' on' : '')} onClick={() => setCardioDraft({ ...cardioDraft, intensity: it.v })}>{it.label}</button>)}
             </div>
           </div>
-          <button className="btn btn-primary btn-block" onClick={commitCardio}>Adicionar à sessão</button>
+          <button className="btn btn-primary btn-block" onClick={commitCardio}>Adicionar</button>
         </Modal>
       )}
 
@@ -682,7 +682,7 @@ export default function SessionPage() {
               )}
             </div>
           )}
-          <button className="btn btn-primary btn-block" disabled={saving} onClick={finalize}>{saving ? 'Salvando...' : 'Salvar sessão'}</button>
+          <button className="btn btn-primary btn-block" disabled={saving} onClick={finalize}>{saving ? 'Salvando...' : 'Salvar'}</button>
         </Modal>
       )}
       <div className={'session-pill' + (pill ? ' show' : '')} style={{ top: topOff }} role="toolbar" aria-label="Controles do treino" aria-hidden={!pill}>

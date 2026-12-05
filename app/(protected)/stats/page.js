@@ -147,7 +147,7 @@ export default function StatsPage() {
 
       <div className="section-title" style={{ marginTop: 22 }}>
         <h2>Meus gráficos</h2>
-        <button className="btn btn-primary" onClick={() => setBuilder({})}>+ Novo gráfico</button>
+        <button className="btn btn-primary" onClick={() => setBuilder({})}>+ Gráfico</button>
       </div>
       {!charts.length ? (
         <div className="empty">Monte gráficos do seu jeito: escolha o que medir, como separar e o período.</div>

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { SkeletonProfile } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
+import MoreMenu from '@/components/MoreMenu';
 import ProfileEditor from '@/components/ProfileEditor';
 import ProfileModal from '@/components/ProfileModal';
 import CoachingSection from '@/components/CoachingSection';
@@ -89,7 +90,14 @@ export default function PerfilPage() {
 
   return (
     <div className="perfil-page">
-      <div className="section-title"><h2>Perfil</h2></div>
+      <div className="section-title"><h2>Perfil</h2>
+        <MoreMenu items={[
+          { label: 'Academias', icon: 'building', onClick: () => router.push('/gyms') },
+          { label: 'Dados', icon: 'database', onClick: () => router.push('/data') },
+          { label: light ? 'Tema escuro' : 'Tema claro', icon: light ? 'moon' : 'sun', onClick: toggleTheme },
+          { label: 'Sair', icon: 'logout', onClick: signOut },
+        ]} />
+      </div>
 
       {!profile ? (
         <div className="card" style={{ textAlign: 'center', marginBottom: 14 }}>
@@ -109,7 +117,7 @@ export default function PerfilPage() {
               <button onClick={() => setModal({ type: 'list', userId: meId, kind: 'followers' })}><b>{social.followers}</b> seguidores</button>
               <button onClick={() => setModal({ type: 'list', userId: meId, kind: 'following' })}><b>{social.following}</b> seguindo</button>
             </div>
-            <button className="btn btn-sm" onClick={() => setEditor(true)}><Icon name="edit" /> Editar perfil</button>
+            <button className="btn btn-sm" onClick={() => setEditor(true)}><Icon name="edit" /> Editar</button>
           </div>
 
           <div className="mini-stats">
@@ -130,7 +138,7 @@ export default function PerfilPage() {
         <>
           <form onSubmit={search} className="row" style={{ marginBottom: 12 }}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou @usuário" />
-            <button className="btn btn-primary" disabled={searching}><Icon name="search" /> Buscar</button>
+            <button className="btn btn-primary" disabled={searching}>Buscar</button>
           </form>
           {results && (
             <div style={{ marginBottom: 14 }}>
@@ -152,13 +160,6 @@ export default function PerfilPage() {
 
       <CoachingSection />
 
-      <div className="section-title"><h2>Mais</h2></div>
-      <div className="grid" style={{ gap: 8 }}>
-        <div className="list-item" style={{ cursor: 'pointer' }} onClick={() => router.push('/gyms')}><div className="link-row main"><Icon name="building" /><h3 style={{ margin: 0 }}>Minhas academias</h3></div></div>
-        <div className="list-item" style={{ cursor: 'pointer' }} onClick={() => router.push('/data')}><div className="link-row main"><Icon name="database" /><h3 style={{ margin: 0 }}>Importar e exportar dados</h3></div></div>
-        <div className="list-item" style={{ cursor: 'pointer' }} onClick={toggleTheme}><div className="link-row main"><Icon name={light ? 'moon' : 'sun'} /><h3 style={{ margin: 0 }}>{light ? 'Tema escuro' : 'Tema claro'}</h3></div></div>
-        <div className="list-item" style={{ cursor: 'pointer' }} onClick={signOut}><div className="link-row main"><Icon name="logout" /><h3 style={{ margin: 0 }}>Sair</h3></div></div>
-      </div>
 
       {modal && (
         <ProfileModal
