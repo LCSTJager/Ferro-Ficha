@@ -99,3 +99,10 @@ form.row > input{min-height:44px;}
 .tinted .mini-stats .n,.tinted .pr-row .ic,.perfil-page .tinted .mini-stats .n,.perfil-page .tinted .pr-row .ic{color:var(--text);}
 .tinted .mini-stats .l,.tinted .follow-counts button{color:var(--text-dim);}
 .tinted .follow-counts b,.tinted h2,.tinted h3{color:var(--text);}
+
+/* cortar foto de perfil */
+.crop-stage{position:relative;margin:4px auto 14px;overflow:hidden;border-radius:12px;background:#000;touch-action:none;cursor:grab;user-select:none;}
+.crop-img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;}
+.crop-mask{position:absolute;inset:0;pointer-events:none;border-radius:12px;background:radial-gradient(circle 140px at center,transparent 139px,rgba(0,0,0,.6) 140px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);}
+.crop-zoom{width:100%;max-width:280px;display:block;margin:0 auto;accent-color:var(--accent);}
+.crop-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
