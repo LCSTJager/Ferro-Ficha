@@ -67,7 +67,6 @@ export default function TrainingCalendar({ sessions }) {
       </div>
 
       <div className="cal-summary">
-        <div><div className="n">{monthSessions}</div><div className="l">{monthSessions === 1 ? 'treino' : 'treinos'}</div></div>
         <div><div className="n">{monthDays}</div><div className="l">{monthDays === 1 ? 'dia treinado' : 'dias treinados'}</div></div>
       </div>
 

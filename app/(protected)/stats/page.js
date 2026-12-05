@@ -25,6 +25,14 @@ export default function StatsPage() {
   const [charts, setCharts] = useState([]); // [{ id, config }]
   const [builder, setBuilder] = useState(null); // null = fechado; { id?, ...config }
   const [savingChart, setSavingChart] = useState(false);
+  const [hidden, setHidden] = useState([]); // gráficos padrão que o usuário tirou
+  const hideKey = 'ferroficha_hidden_charts';
+  useEffect(() => { try { setHidden(JSON.parse(localStorage.getItem(hideKey) || '[]')); } catch { /* ignora */ } }, []);
+  function saveHidden(list) { setHidden(list); try { localStorage.setItem(hideKey, JSON.stringify(list)); } catch { /* ignora */ } }
+  function hideDefault(id) {
+    saveHidden([...hidden, id]);
+    toast('Gráfico removido.', '', { label: 'Desfazer', onClick: () => saveHidden((JSON.parse(localStorage.getItem(hideKey) || '[]')).filter((x) => x !== id)) });
+  }
 
   useEffect(() => {
     load();
@@ -100,7 +108,7 @@ export default function StatsPage() {
     return {
       count: curS.length, countD: delta(curS.length, prevS.length),
       vol: curS.reduce((t, s) => t + vol(s), 0), volD: delta(curS.reduce((t, s) => t + vol(s), 0), prevS.reduce((t, s) => t + vol(s), 0)),
-      week,
+      week, total: sessions.length,
     };
   }, [sessions]);
   const deltaText = (d) => (d == null ? 'novo no mês' : (d >= 0 ? '↑ ' : '↓ ') + Math.abs(d) + '% vs mês ant.');
@@ -147,69 +155,79 @@ export default function StatsPage() {
 
   return (
     <div>
-      <div className="section-title"><h2>Estatísticas</h2></div>
+      <div className="section-title">
+        <h2>Estatísticas</h2>
+        <button className="btn btn-primary" onClick={() => setBuilder({})}>+ Gráfico</button>
+      </div>
       <div className="headline">
         <div className="hl-main"><div className="hl-n">{headline.count}</div><div className="hl-l">Treinos no mês</div><div className="hl-d">{deltaText(headline.countD)}</div></div>
         <div className="hl-main"><div className="hl-n">{fmtVolume(headline.vol)}</div><div className="hl-l">Volume no mês</div><div className="hl-d">{deltaText(headline.volD)}</div></div>
-        <div className="hl-main"><div className="hl-n">{headline.week}</div><div className="hl-l">Nesta semana</div><div className="hl-d">desde segunda</div></div>
-      </div>
-      <div className="grid grid-2" style={{ marginBottom: 14 }}>
-        <div className="card chart-card">
-          <h3>Dias treinados</h3>
-          <TrainingCalendar sessions={sessions} />
-        </div>
-        <div className="card chart-card">
-          <h3>Frequência por grupo muscular</h3>
-          <HBars items={muscleData.labels.map((label, i) => ({ label, value: muscleData.values[i] }))} />
-        </div>
+        <div className="hl-main"><div className="hl-n">{headline.total}</div><div className="hl-l">Total de treinos</div><div className="hl-d">{headline.week} nesta semana</div></div>
       </div>
       <div className="card chart-card" style={{ marginBottom: 14 }}>
-        <h3>Volume total treinado por mês (kg × reps)</h3>
-        <ChartCanvas height={160} deps={[themeTick, JSON.stringify(volumeData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, volumeData.labels, volumeData.values, success, faint, text, { hi, unit: 'kg' })} />
-      </div>
-      <div className="card chart-card">
-        <div className="row between" style={{ marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>Evolução de carga por exercício</h3>
-          <select style={{ width: 'auto' }} value={selectedExercise} onChange={(e) => setSelectedExercise(e.target.value)}>
-            {exerciseNames.map((n) => <option key={n}>{n}</option>)}
-          </select>
-        </div>
-        <ChartCanvas height={180} deps={[themeTick, JSON.stringify(loadData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, loadData.labels, loadData.values, accent, faint, text, { hi, unit: 'kg' })} />
+        <h3>Dias treinados</h3>
+        <TrainingCalendar sessions={sessions} />
       </div>
 
-      <div className="section-title" style={{ marginTop: 22 }}>
-        <h2>Meus gráficos</h2>
-        <button className="btn btn-primary" onClick={() => setBuilder({})}>+ Gráfico</button>
-      </div>
-      {!charts.length ? (
-        <div className="empty">Monte gráficos do seu jeito: escolha o que medir, como separar e o período.</div>
-      ) : (
-        <div className="grid grid-2">
-          {charts.map((c) => {
-            const cfg = normalizeConfig(c.config);
-            const data = computeChart(cfg, sessions, gyms);
-            const color = cfg.color === 'accent' ? accent : cfg.color === 'accent2' ? accent2 : success;
-            return (
-              <div className="card chart-card" key={c.id}>
-                <div className="row between" style={{ marginBottom: 2 }}>
-                  <h3 style={{ margin: 0 }}>{cfg.title}</h3>
-                  <div className="row" style={{ gap: 6 }}>
-                    <button className="btn btn-sm" title="Editar" onClick={() => setBuilder({ id: c.id, ...cfg })}><Icon name="edit" /></button>
-                    <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => removeChart(c)}><Icon name="trash" /></button>
-                  </div>
+      <div className="grid grid-2">
+        {!hidden.includes('muscle') && (
+          <div className="card chart-card">
+            <div className="row between" style={{ marginBottom: 10 }}>
+              <h3 style={{ margin: 0 }}>Frequência por grupo muscular</h3>
+              <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => hideDefault('muscle')}><Icon name="trash" /></button>
+            </div>
+            <HBars items={muscleData.labels.map((label, i) => ({ label, value: muscleData.values[i] }))} />
+          </div>
+        )}
+        {!hidden.includes('volume') && (
+          <div className="card chart-card">
+            <div className="row between" style={{ marginBottom: 10 }}>
+              <h3 style={{ margin: 0 }}>Volume por mês (kg × reps)</h3>
+              <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => hideDefault('volume')}><Icon name="trash" /></button>
+            </div>
+            <ChartCanvas height={160} deps={[themeTick, JSON.stringify(volumeData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, volumeData.labels, volumeData.values, success, faint, text, { hi, unit: 'kg' })} />
+          </div>
+        )}
+        {!hidden.includes('load') && (
+          <div className="card chart-card">
+            <div className="row between" style={{ marginBottom: 10, gap: 8 }}>
+              <select style={{ width: 'auto', minWidth: 0, flex: 1 }} value={selectedExercise} onChange={(e) => setSelectedExercise(e.target.value)} aria-label="Exercício">
+                {exerciseNames.map((n) => <option key={n}>{n}</option>)}
+              </select>
+              <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => hideDefault('load')}><Icon name="trash" /></button>
+            </div>
+            <h3 style={{ margin: '0 0 6px' }}>Evolução de carga</h3>
+            <ChartCanvas height={180} deps={[themeTick, JSON.stringify(loadData)]} draw={(ctx, w, h, hi) => drawLineChart(ctx, w, h, loadData.labels, loadData.values, accent, faint, text, { hi, unit: 'kg' })} />
+          </div>
+        )}
+        {charts.map((c) => {
+          const cfg = normalizeConfig(c.config);
+          const data = computeChart(cfg, sessions, gyms);
+          const color = cfg.color === 'accent' ? accent : cfg.color === 'accent2' ? accent2 : success;
+          return (
+            <div className="card chart-card" key={c.id}>
+              <div className="row between" style={{ marginBottom: 2 }}>
+                <h3 style={{ margin: 0 }}>{cfg.title}</h3>
+                <div className="row" style={{ gap: 6 }}>
+                  <button className="btn btn-sm" title="Editar" onClick={() => setBuilder({ id: c.id, ...cfg })}><Icon name="edit" /></button>
+                  <button className="btn btn-sm btn-danger" title="Excluir" onClick={() => removeChart(c)}><Icon name="trash" /></button>
                 </div>
-                <div className="faint" style={{ fontSize: 12, marginBottom: 8 }}>{describe(cfg)}</div>
-                <ChartCanvas
-                  height={170}
-                  deps={[themeTick, JSON.stringify(data), cfg.type, cfg.color]}
-                  draw={(ctx, w, h, hi) => (cfg.type === 'line'
-                    ? drawLineChart(ctx, w, h, data.labels, data.values, color, faint, text, { hi, unit: METRICS[cfg.metric]?.unit })
-                    : drawBarChart(ctx, w, h, data.labels, data.values, color, faint, text, { hi, unit: METRICS[cfg.metric]?.unit }))}
-                />
               </div>
-            );
-          })}
-        </div>
+              <div className="faint" style={{ fontSize: 13, marginBottom: 8 }}>{describe(cfg)}</div>
+              <ChartCanvas
+                height={170}
+                deps={[themeTick, JSON.stringify(data), cfg.type, cfg.color]}
+                draw={(ctx, w, h, hi) => (cfg.type === 'line'
+                  ? drawLineChart(ctx, w, h, data.labels, data.values, color, faint, text, { hi, unit: METRICS[cfg.metric]?.unit })
+                  : drawBarChart(ctx, w, h, data.labels, data.values, color, faint, text, { hi, unit: METRICS[cfg.metric]?.unit }))}
+              />
+            </div>
+          );
+        })}
+      </div>
+      {hidden.length >= 3 && !charts.length && <div className="empty">Sem gráficos por aqui. Use + Gráfico para montar o seu.</div>}
+      {hidden.length > 0 && (
+        <div style={{ marginTop: 14 }}><button className="btn btn-block" onClick={() => saveHidden([])}>Restaurar gráficos padrão</button></div>
       )}
 
       {builder && (
