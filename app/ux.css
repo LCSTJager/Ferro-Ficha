@@ -52,3 +52,7 @@
 .biset{border:none;border-left:3px solid var(--accent2);border-radius:var(--radius);background:transparent;padding:0 0 0 10px;}
 .biset-label{color:var(--text-dim);}
 .biset .ex-card{background:var(--surface);}
+
+/* o Perfil mantém o amarelo (pedido do Gui) */
+.perfil-page .stat-card .num,.perfil-page .mini-stats .n,.perfil-page .cal-summary .n{color:var(--accent);}
+.perfil-page .pr-chip .ic,.perfil-page .pr-row .ic,.perfil-page .link-row .ic,.perfil-page .avatar-fallback{color:var(--accent);}
