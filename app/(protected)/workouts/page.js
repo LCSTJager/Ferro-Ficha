@@ -12,6 +12,7 @@ import { toast } from '@/lib/toast';
 import { confirmDialog } from '@/lib/confirm';
 import { CATEGORIES, MUSCLE_GROUPS, plannedSummary, uid } from '@/lib/utils';
 import { sanitizeForShare, shareUrl, extractCode } from '@/lib/share';
+import MoreMenu from '@/components/MoreMenu';
 import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio } from '@/lib/cardio';
 
 export default function WorkoutsPage() {
@@ -211,8 +212,8 @@ export default function WorkoutsPage() {
       <div className="section-title">
         <h2>Treinos</h2>
         <div className="row" style={{ display: 'flex', gap: 8 }}>
-          <button className="btn" onClick={() => setReceive({ value: '' })}><Icon name="download" /> Receber ficha</button>
-          <button className="btn btn-primary" onClick={openNew}>+ Novo treino</button>
+          <button className="btn" onClick={() => setReceive({ value: '' })}><Icon name="download" /> Receber</button>
+          <button className="btn btn-primary" onClick={openNew}>+ Novo</button>
         </div>
       </div>
 
@@ -223,17 +224,16 @@ export default function WorkoutsPage() {
       ) : (
         <div className="grid" style={{ gap: 10 }}>
           {workouts.map((w) => (
-            <div key={w.id} className="list-item">
+            <div key={w.id} className="list-item tap" onClick={() => openEdit(w)}>
               <div className="main">
                 <h3>{w.name} {w.coach_id ? <span className="tag" style={{ marginLeft: 6 }}>do professor</span> : null}</h3>
                 <div className="faint">{w.category} · {(w.exercises || []).length} exercícios {w.description ? '· ' + w.description : ''}</div>
               </div>
-              <div className="actions">
-                <button className="btn btn-sm" onClick={() => openEdit(w)} title="Editar"><Icon name="edit" /></button>
-                <button className="btn btn-sm" disabled={shareBusy} onClick={() => openShare(w)} title="Compartilhar"><Icon name="share" /></button>
-                <button className="btn btn-sm" onClick={() => duplicate(w)} title="Duplicar"><Icon name="copy" /></button>
-                <button className="btn btn-sm btn-danger" onClick={() => remove(w.id)} title="Excluir"><Icon name="trash" /></button>
-              </div>
+              <MoreMenu items={[
+                { label: 'Compartilhar', icon: 'share', disabled: shareBusy, onClick: () => openShare(w) },
+                { label: 'Duplicar', icon: 'copy', onClick: () => duplicate(w) },
+                { label: 'Excluir', icon: 'trash', danger: true, onClick: () => remove(w.id) },
+              ]} />
             </div>
           ))}
         </div>
