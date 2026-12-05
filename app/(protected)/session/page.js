@@ -12,7 +12,7 @@ import CelebrationCard from '@/components/CelebrationCard';
 import Biset from '@/components/Biset';
 import Digits from '@/components/Digits';
 import MoreMenu from '@/components/MoreMenu';
-import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio, cardioText } from '@/lib/cardio';
+import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio, cardioText, exerciseLine } from '@/lib/cardio';
 import { groupBlocks } from '@/lib/biset';
 import {
   fmtDuration, loadActiveSession, saveActiveSession, clearActiveSession,
@@ -33,6 +33,8 @@ export default function SessionPage() {
   const [picked, setPicked] = useState([]); // exercícios escolhidos para o bi-set (já no formato da sessão)
   const [adhoc, setAdhoc] = useState({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
   const [cardioDraft, setCardioDraft] = useState({ name: '', minutes: 20, intensity: 2 });
+  const [openIdx, setOpenIdx] = useState(null); // bloco aberto (null = o primeiro pendente, -1 = nenhum)
+  const scrolled = useRef(false);
   const [pill, setPill] = useState(false); // topo da tela fora de vista: mostra a pílula flutuante
   const headRef = useRef(null);
   const [topOff, setTopOff] = useState(76); // altura da barra fixa do app: a pílula fica logo abaixo dela
@@ -70,6 +72,13 @@ export default function SessionPage() {
     io.observe(el);
     return () => io.disconnect();
   }, [!!session]);
+
+  useEffect(() => {
+    if (openIdx == null) return;
+    if (!scrolled.current) { scrolled.current = true; }
+    const el = document.getElementById('blk-' + openIdx);
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [openIdx]);
 
   async function loadSupport() {
     const [{ data: g }, { data: w }] = await Promise.all([
@@ -162,6 +171,7 @@ export default function SessionPage() {
     ex.sets[si].done = !ex.sets[si].done;
     ex.completed = ex.sets.every((x) => x.done);
     persist(next);
+    advanceIfBlockDone(next, ei);
     offerFinishIfAllDone(session, next);
   }
   // botão geral do exercício: marca todas as séries; se já estavam todas feitas, desmarca
@@ -172,7 +182,19 @@ export default function SessionPage() {
     ex.sets.forEach((x) => { x.done = all; });
     ex.completed = all;
     persist(next);
+    if (all) advanceIfBlockDone(next, ei);
     offerFinishIfAllDone(session, next);
+  }
+  const exDone = (e) => e.sets.length > 0 && e.sets.every((x) => x.done);
+  const blockDone = (sess, blk) => blk.idxs.every((i) => exDone(sess.exercises[i]));
+  // concluiu o bloco (exercício ou bi-set): recolhe e abre o próximo pendente
+  function advanceIfBlockDone(after, ei) {
+    const bl = groupBlocks(after.exercises);
+    const cur = bl.findIndex((b) => b.idxs.includes(ei));
+    if (cur < 0 || !blockDone(after, bl[cur])) return;
+    const order = [...bl.keys()];
+    const nxt = [...order.slice(cur + 1), ...order.slice(0, cur)].find((i) => !blockDone(after, bl[i]));
+    setOpenIdx(nxt == null ? -1 : nxt);
   }
   const allExercisesDone = (sess) => sess.exercises.length > 0 && sess.exercises.every((e) => e.sets.length > 0 && e.sets.every((x) => x.done));
   // quando o último exercício pendente é marcado, oferece finalizar o treino
@@ -228,6 +250,7 @@ export default function SessionPage() {
     const next = structuredClone(session);
     next.exercises.push(buildCardioEx());
     persist(next);
+    setOpenIdx(groupBlocks(next.exercises).length - 1);
     closeAdd();
     setCardioDraft({ name: '', minutes: 20, intensity: 2 });
     toast('Cardio adicionado.', 'success');
@@ -243,6 +266,7 @@ export default function SessionPage() {
     const groupId = isBiset ? uid() : undefined;
     list.forEach((ex) => next.exercises.push(isBiset ? { ...ex, groupId } : ex));
     persist(next);
+    setOpenIdx(groupBlocks(next.exercises).length - 1);
     closeAdd();
     setAdhoc({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
     toast(isBiset ? 'Bi-set adicionado.' : 'Exercício adicionado.', 'success');
@@ -408,11 +432,39 @@ export default function SessionPage() {
   const blocks = groupBlocks(session.exercises);
   const hasHint = (x) => (x.weightPlaceholder !== '' && x.weightPlaceholder != null) || (x.repsPlaceholder !== '' && x.repsPlaceholder != null);
 
+  const firstPending = blocks.findIndex((b) => !blockDone(session, b));
+  const openBlk = openIdx == null || openIdx >= blocks.length ? firstPending : openIdx;
+  const collapseBtn = (
+    <button className="ex-collapse" aria-label="Recolher" title="Recolher" onClick={() => setOpenIdx(-1)}><Icon name="up" size={18} /></button>
+  );
+
+  // linha compacta de um bloco recolhido
+  function renderCollapsed(blk, bi) {
+    const exs = blk.idxs.map((i) => session.exercises[i]);
+    const done = blockDone(session, blk);
+    const bis = exs.length > 1;
+    const sub = exs.map((e) => {
+      const line = exerciseLine(e);
+      return line === 'sem séries registradas' || line === 'sem registro' ? (isCardio(e) ? 'Cardio' : (e.plannedSummary || e.sets.length + ' séries')) : line;
+    }).join(bis ? '  |  ' : '');
+    return (
+      <button key={blk.key} id={'blk-' + bi} className={'ex-collapsed' + (done ? ' done' : '')} onClick={() => setOpenIdx(bi)}>
+        <span className="ex-mark">{done ? <Icon name="check" size={16} /> : bi + 1}</span>
+        <span className="ex-sum">
+          <strong>{bis ? exs.map((e) => e.name).join(' + ') : exs[0].name}</strong>
+          <small>{bis ? 'Bi-set · ' : ''}{sub}</small>
+        </span>
+        <Icon name="down" size={18} />
+      </button>
+    );
+  }
+
   function renderCardio(ex, ei) {
     const set = ex.sets[0] || {};
     const allDone = ex.sets.length > 0 && ex.sets.every((x) => x.done);
     return (
       <div className={'ex-card cardio' + (allDone ? ' done' : '')} key={ei}>
+        {collapseBtn}
         <div className="head">
           <div className="ex-title">
             <strong><Icon name="activity" size={15} /> {ex.name}</strong>
@@ -446,6 +498,7 @@ export default function SessionPage() {
     const doneCount = ex.sets.filter((x) => x.done).length;
     return (
       <div className={'ex-card' + (allDone ? ' done' : '')} key={ei}>
+        {collapseBtn}
         <div className="head">
           <div className="ex-title">
             <strong>{ex.name}</strong>
@@ -498,11 +551,13 @@ export default function SessionPage() {
       {!session.exercises.length ? (
         <div className="empty"><div className="big"><Icon name="dumbbell" size={38} /></div>Nenhum exercício ainda.</div>
       ) : (
-        blocks.map((blk) => blk.idxs.length > 1 ? (
-          <Biset key={blk.key}>
-            {blk.idxs.map((ei) => renderExercise(session.exercises[ei], ei))}
-          </Biset>
-        ) : renderExercise(session.exercises[blk.idxs[0]], blk.idxs[0]))
+        blocks.map((blk, bi) => bi !== openBlk ? renderCollapsed(blk, bi) : blk.idxs.length > 1 ? (
+          <div id={'blk-' + bi} className="blk-open" key={blk.key}>
+            <Biset>
+              {blk.idxs.map((ei) => renderExercise(session.exercises[ei], ei))}
+            </Biset>
+          </div>
+        ) : <div id={'blk-' + bi} className="blk-open" key={blk.key}>{renderExercise(session.exercises[blk.idxs[0]], blk.idxs[0])}</div>)
       )}
 
       {addModal === 'type' && (

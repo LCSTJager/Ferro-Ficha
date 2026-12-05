@@ -14,3 +14,19 @@
 .ex-card .ex-actions .more-btn{margin-left:auto;}
 .set-row{grid-template-columns:22px 1fr 1fr .85fr 44px;}
 .set-check{width:44px;height:44px;}
+
+/* sessão em foco: um bloco aberto, os demais recolhidos numa linha */
+.ex-card{position:relative;}
+.ex-card .ex-title{padding-right:44px;}
+.ex-collapse{position:absolute;top:6px;right:6px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:none;border-radius:10px;color:var(--text-faint);padding:0;}
+.ex-collapse:active{background:var(--surface2);}
+.blk-open{scroll-margin-top:84px;}
+.ex-collapsed{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;margin-bottom:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);text-align:left;scroll-margin-top:84px;animation:ff-rise .18s ease-out backwards;}
+.ex-collapsed:active{transform:scale(.99);}
+.ex-collapsed .ex-mark{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:13px;color:var(--text-faint);}
+.ex-collapsed.done .ex-mark{background:var(--success);border-color:var(--success);color:#0b1a10;}
+.ex-collapsed .ex-sum{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.ex-collapsed .ex-sum strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ex-collapsed .ex-sum small{font-size:12px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ex-collapsed.done .ex-sum strong{color:var(--text-dim);}
+.ex-collapsed > .ic:last-child{color:var(--text-faint);flex:0 0 auto;}
