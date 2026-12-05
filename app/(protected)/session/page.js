@@ -323,7 +323,7 @@ export default function SessionPage() {
         title: 'Finalizar assim mesmo?',
         message: 'Estes exercícios estão incompletos. O volume só conta séries com peso e repetições.',
         items: problems.map((p) => p.name),
-        confirmLabel: 'Finalizar mesmo assim',
+        confirmLabel: 'Finalizar',
         cancelLabel: 'Voltar',
         tone: 'accent',
       });

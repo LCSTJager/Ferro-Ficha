@@ -102,11 +102,13 @@ export default function ProtectedLayout({ children }) {
           onClick={() => router.push('/session')}
           style={{
             cursor: 'pointer', background: 'var(--accent)', color: 'var(--accent-ink)',
-            padding: '8px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            gap: 8, fontSize: 13, fontWeight: 700, textAlign: 'center',
+            padding: '10px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            gap: 12, fontSize: 14, fontWeight: 700,
           }}
         >
-          Treino em andamento · {activeSession.workoutName} · <Digits value={fmtDuration(elapsed)} /> — toque para continuar
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{activeSession.workoutName}</span>
+          <Digits value={fmtDuration(elapsed)} />
+          <span style={{ textDecoration: 'underline' }}>Continuar</span>
         </div>
       )}
 
