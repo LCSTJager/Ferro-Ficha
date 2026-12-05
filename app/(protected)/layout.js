@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
-import { clearCache } from '@/lib/cache';
 import { createClient } from '@/lib/supabase/client';
 import Toaster from '@/components/Toaster';
 import ConfirmHost from '@/components/ConfirmHost';
@@ -77,20 +76,6 @@ export default function ProtectedLayout({ children }) {
     return () => clearInterval(handle);
   }, [activeSession?.startTime]);
 
-  function toggleTheme() {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('ferroficha_theme', next);
-  }
-
-  async function signOut() {
-    await supabase.auth.signOut();
-    clearCache();
-    router.push('/login');
-    router.refresh();
-  }
-
   const activeId = TABS.find((t) => [t.href, ...(t.also || [])].some((h) => pathname.startsWith(h)))?.id || (pathname.startsWith('/session') ? 'dashboard' : '');
   const TabPage = TAB_PAGES[pathname];
   const showBanner = activeSession && !pathname.startsWith('/session');
@@ -109,12 +94,6 @@ export default function ProtectedLayout({ children }) {
             </button>
           ))}
         </nav>
-        <button className="icon-btn" title="Alternar tema" onClick={toggleTheme}>
-          <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={18} />
-        </button>
-        <button className="icon-btn" title="Sair" onClick={signOut}>
-          <Icon name="logout" size={18} />
-        </button>
       </header>
 
       {showBanner && (

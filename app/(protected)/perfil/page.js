@@ -8,6 +8,7 @@ import ProfileEditor from '@/components/ProfileEditor';
 import ProfileModal from '@/components/ProfileModal';
 import CoachingSection from '@/components/CoachingSection';
 import { createClient } from '@/lib/supabase/client';
+import { clearCache } from '@/lib/cache';
 import { toast } from '@/lib/toast';
 import { fmtKg, fmtVolume, lastTrainedText } from '@/lib/profile';
 
@@ -24,8 +25,23 @@ export default function PerfilPage() {
   const [results, setResults] = useState(null); // null = sem busca
   const [searching, setSearching] = useState(false);
   const [modal, setModal] = useState(null); // start do ProfileModal
+  const [light, setLight] = useState(false);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); setLight(document.documentElement.getAttribute('data-theme') === 'light'); }, []);
+
+  function toggleTheme() {
+    const next = light ? 'dark' : 'light';
+    setLight(!light);
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('ferroficha_theme', next);
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    clearCache();
+    router.push('/login');
+    router.refresh();
+  }
 
   async function load() {
     setLoading(true);
@@ -72,7 +88,7 @@ export default function PerfilPage() {
   const prs = Array.isArray(profile?.prs) ? profile.prs : [];
 
   return (
-    <div>
+    <div className="perfil-page">
       <div className="section-title"><h2>Perfil</h2></div>
 
       {!profile ? (
@@ -140,6 +156,8 @@ export default function PerfilPage() {
       <div className="grid" style={{ gap: 8 }}>
         <div className="list-item" style={{ cursor: 'pointer' }} onClick={() => router.push('/gyms')}><div className="link-row main"><Icon name="building" /><h3 style={{ margin: 0 }}>Minhas academias</h3></div></div>
         <div className="list-item" style={{ cursor: 'pointer' }} onClick={() => router.push('/data')}><div className="link-row main"><Icon name="database" /><h3 style={{ margin: 0 }}>Importar e exportar dados</h3></div></div>
+        <div className="list-item" style={{ cursor: 'pointer' }} onClick={toggleTheme}><div className="link-row main"><Icon name={light ? 'moon' : 'sun'} /><h3 style={{ margin: 0 }}>{light ? 'Tema escuro' : 'Tema claro'}</h3></div></div>
+        <div className="list-item" style={{ cursor: 'pointer' }} onClick={signOut}><div className="link-row main"><Icon name="logout" /><h3 style={{ margin: 0 }}>Sair</h3></div></div>
       </div>
 
       {modal && (
