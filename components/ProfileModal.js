@@ -90,8 +90,8 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
       </div>
       <div className="mini-stats">
         <div><div className="n">{profile.sessions_count}</div><div className="l">Treinos</div></div>
-        <div><div className="n">{fmtVolume(profile.total_volume)}</div><div className="l">Volume total</div></div>
-        <div><div className="n" style={{ fontSize: 12 }}>{lastTrainedText(profile.last_session_at).replace('Treinou ', '')}</div><div className="l">Último treino</div></div>
+        <div><div className="n">{fmtVolume(profile.total_volume)}</div><div className="l">Volume</div></div>
+        <div><div className="n" style={{ fontSize: 12 }}>{lastTrainedText(profile.last_session_at).replace('Treinou ', '')}</div><div className="l">Treinou</div></div>
       </div>
       <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Recordes em destaque</h3>
       {prs.length ? prs.map((p) => (
