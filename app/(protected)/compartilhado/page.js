@@ -49,7 +49,7 @@ function SharedWorkout() {
     return (
       <div className="empty">
         Não consegui abrir essa ficha: {errMsg}
-        <div style={{ marginTop: 14 }}><button className="btn" onClick={() => router.push('/workouts')}>Voltar para treinos</button></div>
+        <div style={{ marginTop: 14 }}><button className="btn" onClick={() => router.push('/workouts')}>Treinos</button></div>
       </div>
     );
   }
@@ -59,7 +59,7 @@ function SharedWorkout() {
       <div className="empty">
         <div className="big"><Icon name="clipboard" size={38} /></div>
         Link inválido ou desativado. Peça para quem compartilhou gerar um novo.
-        <div style={{ marginTop: 14 }}><button className="btn" onClick={() => router.push('/workouts')}>Voltar para treinos</button></div>
+        <div style={{ marginTop: 14 }}><button className="btn" onClick={() => router.push('/workouts')}>Treinos</button></div>
       </div>
     );
   }
@@ -88,7 +88,7 @@ function SharedWorkout() {
       </div>
 
       <div className="grid" style={{ gap: 8 }}>
-        <button className="btn btn-primary btn-block" disabled={saving} onClick={addToMine}>{saving ? 'Adicionando...' : 'Adicionar às minhas fichas'}</button>
+        <button className="btn btn-primary btn-block" disabled={saving} onClick={addToMine}>{saving ? 'Adicionando...' : 'Adicionar'}</button>
         <button className="btn btn-ghost btn-block" onClick={() => router.push('/workouts')}>Agora não</button>
       </div>
     </div>

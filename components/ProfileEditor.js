@@ -83,7 +83,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
       <div className="profile-head" style={{ marginBottom: 12 }}>
         <Avatar url={shownPhoto} name={displayName || username} size={84} />
         <div className="row" style={{ gap: 8 }}>
-          <button className="btn btn-sm" onClick={() => fileRef.current?.click()}><Icon name="camera" /> {shownPhoto ? 'Trocar foto' : 'Adicionar foto'}</button>
+          <button className="btn btn-sm" onClick={() => fileRef.current?.click()}><Icon name="camera" /> Foto</button>
           {shownPhoto && <button className="btn btn-sm btn-ghost" onClick={() => { setRemovePhoto(true); setPhotoBlob(null); setPhotoPreview(null); }}>Remover</button>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />

@@ -88,7 +88,7 @@ export default function CoachingSection() {
                 </div>
               </>
             ) : (
-              <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => end(l, false)}>Encerrar vínculo</button>
+              <button className="btn btn-sm btn-danger" disabled={busy} onClick={() => end(l, false)}>Encerrar</button>
             )}
           </div>
         ))}

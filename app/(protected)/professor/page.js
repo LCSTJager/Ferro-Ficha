@@ -79,7 +79,7 @@ function StudentsHome({ supabase, meId }) {
         <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Convidar aluno</h3>
         <form onSubmit={search} className="row">
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nome ou @usuário do aluno" />
-          <button className="btn btn-primary"><Icon name="search" /> Buscar</button>
+          <button className="btn btn-primary">Buscar</button>
         </form>
         <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>O aluno precisa ter perfil e aceitar o convite antes de você ver qualquer coisa.</div>
         {results && (
@@ -216,7 +216,7 @@ function StudentView({ supabase, studentId }) {
         )
       ) : (
         <div>
-          <button className="btn btn-primary btn-block" style={{ marginBottom: 12 }} onClick={() => setSendOpen(true)}>Enviar uma das minhas fichas</button>
+          <button className="btn btn-primary btn-block" style={{ marginBottom: 12 }} onClick={() => setSendOpen(true)}>Enviar ficha</button>
           {!workouts.length ? <div className="empty"><div className="big"><Icon name="clipboard" size={38} /></div>O aluno não tem fichas.</div> : (
             <div className="grid" style={{ gap: 8 }}>
               {workouts.map((w) => (

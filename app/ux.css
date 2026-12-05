@@ -56,3 +56,10 @@
 /* o Perfil mantém o amarelo (pedido do Gui) */
 .perfil-page .stat-card .num,.perfil-page .mini-stats .n,.perfil-page .cal-summary .n{color:var(--accent);}
 .perfil-page .pr-chip .ic,.perfil-page .pr-row .ic,.perfil-page .link-row .ic,.perfil-page .avatar-fallback{color:var(--accent);}
+
+/* botões: todos com a mesma altura e o mesmo corpo de texto */
+.btn,.btn-sm{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;font-size:14px;line-height:1.1;border-radius:10px;white-space:nowrap;}
+.btn .ic,.btn svg{flex:0 0 auto;}
+.btn.icon-only{padding:0;min-width:44px;}
+form.row > input{min-height:44px;}
+.ex-card .ex-actions .btn,.ex-card .ex-actions .more-btn{min-height:44px;}
