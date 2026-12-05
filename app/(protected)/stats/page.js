@@ -101,11 +101,17 @@ export default function StatsPage() {
   }
 
   async function removeChart(c) {
-    if (!(await confirmDialog({ title: 'Excluir gráfico?', message: '"' + normalizeConfig(c.config).title + '" será removido da sua conta.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('user_charts').delete().eq('id', c.id);
     if (error) { toast('Erro ao excluir: ' + error.message, 'error'); return; }
     setCharts((prev) => prev.filter((x) => x.id !== c.id));
-    toast('Gráfico excluído.');
+    toast('Gráfico excluído.', '', {
+      label: 'Desfazer',
+      onClick: async () => {
+        const { error: e2 } = await supabase.from('user_charts').insert(c);
+        if (e2) { toast('Não deu para desfazer: ' + e2.message, 'error'); return; }
+        setCharts((prev) => [...prev, c]);
+      },
+    });
   }
 
   if (loading) return <div><div className="section-title"><h2>Estatísticas</h2></div><SkeletonStats count={3} /><div style={{ height: 14 }} /><SkeletonChart /></div>;

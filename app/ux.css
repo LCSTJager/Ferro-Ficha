@@ -63,3 +63,7 @@
 .btn.icon-only{padding:0;min-width:44px;}
 form.row > input{min-height:44px;}
 .ex-card .ex-actions .btn,.ex-card .ex-actions .more-btn{min-height:44px;}
+
+/* aviso com ação (Desfazer) */
+.toast{display:flex;align-items:center;gap:14px;}
+.toast-action{background:transparent;border:none;color:var(--accent);font-weight:700;font-size:13px;padding:6px 4px;min-height:32px;}
