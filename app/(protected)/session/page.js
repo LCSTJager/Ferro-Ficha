@@ -43,6 +43,10 @@ export default function SessionPage() {
   const [saving, setSaving] = useState(false);
   const [celebration, setCelebration] = useState(null); // dados do card de conquista após finalizar
   const tickRef = useRef(null);
+  // descanso entre séries: 0 = desligado; o fim é um horário, então segue certo com a tela apagada
+  const [restSecs, setRestSecs] = useState(90);
+  const [restEnd, setRestEnd] = useState(null);
+  const [restLeft, setRestLeft] = useState(0);
   const createdWorkoutRef = useRef(null); // ficha criada ao finalizar, caso o salvamento da sessão precise ser repetido
 
   useEffect(() => {
@@ -60,6 +64,31 @@ export default function SessionPage() {
     tickRef.current = setInterval(tick, 1000);
     return () => clearInterval(tickRef.current);
   }, [session?.startTime]);
+
+  useEffect(() => {
+    const v = parseInt(localStorage.getItem('ferroficha_rest_secs'), 10);
+    if (!Number.isNaN(v)) setRestSecs(v);
+  }, []);
+
+  useEffect(() => {
+    if (!restEnd) return;
+    const tick = () => {
+      const left = Math.ceil((restEnd - Date.now()) / 1000);
+      if (left > 0) { setRestLeft(left); return; }
+      setRestEnd(null);
+      try { navigator.vibrate?.([200, 100, 200]); } catch {}
+      toast('Descanso acabou');
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [restEnd]);
+
+  function chooseRest(secs) {
+    setRestSecs(secs);
+    localStorage.setItem('ferroficha_rest_secs', String(secs));
+    if (!secs) setRestEnd(null);
+  }
 
   useEffect(() => {
     const el = headRef.current;
@@ -173,6 +202,9 @@ export default function SessionPage() {
     persist(next);
     advanceIfBlockDone(next, ei);
     offerFinishIfAllDone(session, next);
+    // série feita (não no último exercício): começa o descanso; desmarcar cancela
+    if (!ex.sets[si].done) setRestEnd(null);
+    else if (restSecs > 0 && !isCardio(ex) && !allExercisesDone(next)) setRestEnd(Date.now() + restSecs * 1000);
   }
   // botão geral do exercício: marca todas as séries; se já estavam todas feitas, desmarca
   function toggleExerciseDone(ei) {
@@ -553,6 +585,10 @@ export default function SessionPage() {
           <button className="btn icon-only" title="Adicionar exercício" aria-label="Adicionar exercício" onClick={() => setAddModal('type')}><Icon name="plus" size={20} /></button>
           <button className="btn btn-finish" onClick={() => requestFinish()}>Finalizar</button>
           <button className="btn btn-danger icon-only" title="Cancelar treino" aria-label="Cancelar treino" onClick={cancelSession}><Icon name="trash" /></button>
+          <MoreMenu label="Descanso entre séries" items={[
+            ...[[60, '1 min'], [90, '1 min 30'], [120, '2 min'], [180, '3 min']].map(([v, t]) => ({ label: 'Descanso: ' + t, icon: restSecs === v ? 'check' : undefined, onClick: () => chooseRest(v) })),
+            { label: 'Sem descanso', icon: restSecs === 0 ? 'check' : undefined, onClick: () => chooseRest(0) },
+          ]} />
         </div>
       </div>
 
@@ -566,6 +602,16 @@ export default function SessionPage() {
             </Biset>
           </div>
         ) : <div id={'blk-' + bi} className="blk-open" key={blk.key}>{renderExercise(session.exercises[blk.idxs[0]], blk.idxs[0])}</div>)
+      )}
+
+      {restEnd && (
+        <div className="rest-chip" role="timer" aria-label="Descanso">
+          <span className="rest-label">Descanso</span>
+          <Digits value={fmtDuration(restLeft)} />
+          <button className="btn btn-sm" onClick={() => setRestEnd((e) => e - 15000)}>−15</button>
+          <button className="btn btn-sm" onClick={() => setRestEnd((e) => e + 15000)}>+15</button>
+          <button className="icon-btn" aria-label="Pular descanso" onClick={() => setRestEnd(null)}><Icon name="x" /></button>
+        </div>
       )}
 
       {addModal === 'type' && (

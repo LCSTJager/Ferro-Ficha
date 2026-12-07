@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
-import { countInbox } from '@/lib/sends';
+import { countInbox, loadResponses, newResponses, markResponsesSeen } from '@/lib/sends';
+import { toast } from '@/lib/toast';
 import Toaster from '@/components/Toaster';
 import ConfirmHost from '@/components/ConfirmHost';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
@@ -35,6 +36,7 @@ const TABS = [
 export default function ProtectedLayout({ children }) {
   const pathname = usePathname();
   const [inboxCount, setInboxCount] = useState(0);
+  const checkingResp = useRef(false);
   const router = useRouter();
   const [theme, setTheme] = useState('dark');
   const [activeSession, setActiveSession] = useState(null);
@@ -57,7 +59,20 @@ export default function ProtectedLayout({ children }) {
   // fichas recebidas: confere ao entrar, ao trocar de tela e ao voltar para o app
   useEffect(() => {
     let alive = true;
-    const check = () => countInbox(supabase).then((n) => { if (alive) setInboxCount(n); }).catch(() => {});
+    const check = () => {
+      countInbox(supabase).then((n) => { if (alive) setInboxCount(n); }).catch(() => {});
+      if (checkingResp.current) return;
+      checkingResp.current = true;
+      loadResponses(supabase).then((list) => {
+        const fresh = newResponses(list);
+        if (!fresh.length) return;
+        markResponsesSeen(fresh); // marca antes do aviso: duas checagens seguidas não repetem
+        if (fresh.length === 1) {
+          const r = fresh[0];
+          toast(`${r.who.display_name} ${r.status === 'accepted' ? 'aceitou' : 'recusou'} "${r.name}"`);
+        } else toast(`${fresh.length} respostas às suas fichas`);
+      }).catch(() => {}).finally(() => { checkingResp.current = false; });
+    };
     check();
     window.addEventListener('focus', check);
     return () => { alive = false; window.removeEventListener('focus', check); };
