@@ -147,12 +147,15 @@ export default function PerfilPage() {
               <div className="section-title"><h2>Resultados</h2><button className="btn btn-sm btn-ghost" onClick={() => { setResults(null); setQuery(''); }}>Limpar</button></div>
               {!results.length ? <div className="empty">Ninguém com esse nome.</div> : (
                 <div className="grid" style={{ gap: 8 }}>
-                  {results.map((r) => (
-                    <div key={r.user_id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => setModal({ type: 'profile', userId: r.user_id })}>
-                      <Avatar url={r.avatar_url} name={r.display_name} size={44} />
-                      <div className="main"><h3>{r.display_name}</h3><div className="faint" style={{ fontSize: 12 }}>@{r.username}</div></div>
-                    </div>
-                  ))}
+                  {results.map((r) => {
+                    const t = cardTint(r.card_colors);
+                    return (
+                      <div key={r.user_id} className={'list-item' + (t ? ' ' + t.className : '')} style={{ cursor: 'pointer', ...(t?.style || {}) }} onClick={() => setModal({ type: 'profile', userId: r.user_id })}>
+                        <Avatar url={r.avatar_url} name={r.display_name} size={44} />
+                        <div className="main"><h3>{r.display_name}</h3><div className="faint" style={{ fontSize: 12 }}>@{r.username}</div></div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

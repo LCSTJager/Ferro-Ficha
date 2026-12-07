@@ -15,7 +15,7 @@ import { sanitizeForShare, shareUrl, extractCode } from '@/lib/share';
 import MoreMenu from '@/components/MoreMenu';
 import Avatar from '@/components/Avatar';
 import { normalizeReceived } from '@/lib/share';
-import { loadFriends, sendWorkout, loadInbox, respond } from '@/lib/sends';
+import { loadFriends, sendWorkout, loadInbox, respond, loadResponses, markResponsesSeen } from '@/lib/sends';
 import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio } from '@/lib/cardio';
 
 export default function WorkoutsPage() {
@@ -28,6 +28,7 @@ export default function WorkoutsPage() {
   const [friends, setFriends] = useState(null);      // amigos (null = carregando)
   const [sentTo, setSentTo] = useState([]);          // ids que já receberam nesta janela
   const [sendingTo, setSendingTo] = useState(null);
+  const [responses, setResponses] = useState([]);    // respostas às fichas que enviei (últimos 3 dias)
   const [inbox, setInbox] = useState([]);            // fichas recebidas aguardando resposta
   const [answering, setAnswering] = useState(null);
   const [typeModal, setTypeModal] = useState(false); // escolha simples / bi-set ao adicionar exercício
@@ -40,7 +41,14 @@ export default function WorkoutsPage() {
   // exercício em edição dentro da ficha (null = fechado)
   const [exDraft, setExDraft] = useState(null); // {index:null|number, name, muscleGroup, notes, sets:[{reps,weight}]}
 
-  useEffect(() => { load(); refreshInbox(); }, []);
+  useEffect(() => {
+    load(); refreshInbox();
+    // quem está nesta tela já vê as respostas: não precisa do aviso depois
+    loadResponses(supabase).then((list) => {
+      markResponsesSeen(list);
+      setResponses(list.filter((r) => Date.now() - new Date(r.responded_at).getTime() < 3 * 864e5).slice(0, 3));
+    }).catch(() => {});
+  }, []);
 
   async function refreshInbox() { setInbox(await loadInbox(supabase)); }
 
@@ -287,6 +295,18 @@ export default function WorkoutsPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {responses.length > 0 && (
+        <div className="inbox">
+          <div className="inbox-title">Respostas</div>
+          {responses.map((r) => (
+            <div className="resp-row" key={r.id}>
+              <Avatar url={r.who.avatar_url} name={r.who.display_name} size={28} />
+              <span><b>{r.who.display_name}</b> {r.status === 'accepted' ? 'aceitou' : 'recusou'} <b>{r.name}</b></span>
+            </div>
+          ))}
         </div>
       )}
 

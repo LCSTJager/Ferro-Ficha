@@ -2,12 +2,14 @@
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
 import { fmtKg, lastTrainedText } from '@/lib/profile';
+import { cardTint } from '@/lib/cardColor';
 
 // Cartão compacto de uma pessoa: foto, nome, PRs em destaque e último treino.
 export default function ProfileCard({ profile, onClick, action }) {
   const prs = Array.isArray(profile.prs) ? profile.prs : [];
+  const tint = cardTint(profile.card_colors);
   return (
-    <div className="list-item profile-card" style={{ cursor: onClick ? 'pointer' : 'default' }} onClick={onClick}>
+    <div className={'list-item profile-card' + (tint ? ' ' + tint.className : '')} style={{ cursor: onClick ? 'pointer' : 'default', ...(tint?.style || {}) }} onClick={onClick}>
       <Avatar url={profile.avatar_url} name={profile.display_name} size={48} />
       <div className="main">
         <h3>{profile.display_name}</h3>

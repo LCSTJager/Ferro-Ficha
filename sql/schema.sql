@@ -254,10 +254,11 @@ $$;
 revoke all on function profile_social(uuid) from public, anon;
 grant execute on function profile_social(uuid) to authenticated;
 
+drop function if exists search_profiles(text);
 create or replace function search_profiles(p_query text)
-returns table (user_id uuid, username text, display_name text, avatar_url text)
+returns table (user_id uuid, username text, display_name text, avatar_url text, card_colors text[])
 language sql stable set search_path = public as $$
-  select p.user_id, p.username, p.display_name, p.avatar_url
+  select p.user_id, p.username, p.display_name, p.avatar_url, p.card_colors
   from public.profiles p
   where length(trim(p_query)) >= 2
     and p.user_id <> auth.uid()
@@ -272,12 +273,13 @@ grant execute on function search_profiles(text) to authenticated;
 -- Lista de seguidores / seguindo de qualquer perfil (como no Instagram).
 -- p_kind: 'followers' (quem segue p_user) ou 'following' (quem p_user segue).
 -- Só devolve perfis (já visíveis a qualquer pessoa logada); limite de 200.
+drop function if exists follow_list(uuid, text);
 create or replace function follow_list(p_user uuid, p_kind text)
-returns table (user_id uuid, username text, display_name text, avatar_url text, prs jsonb, last_session_at timestamptz, i_follow boolean, is_me boolean)
+returns table (user_id uuid, username text, display_name text, avatar_url text, prs jsonb, last_session_at timestamptz, i_follow boolean, is_me boolean, card_colors text[])
 language sql stable security definer set search_path = public as $$
   select p.user_id, p.username, p.display_name, p.avatar_url, p.prs, p.last_session_at,
          exists (select 1 from public.follows x where x.follower_id = auth.uid() and x.followee_id = p.user_id),
-         p.user_id = auth.uid()
+         p.user_id = auth.uid(), p.card_colors
   from public.follows f
   join public.profiles p on p.user_id = case when p_kind = 'followers' then f.follower_id else f.followee_id end
   where case when p_kind = 'followers' then f.followee_id else f.follower_id end = p_user

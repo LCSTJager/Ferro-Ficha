@@ -114,3 +114,16 @@ form.row > input{min-height:44px;}
 .inbox-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .bottom-nav .bn-icon{position:relative;}
 .bn-badge{position:absolute;top:-6px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:17px;text-align:center;}
+
+/* respostas às fichas enviadas */
+.resp-row{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text-dim);}
+.resp-row b{color:var(--text);font-weight:600;}
+/* card colorido nas listas */
+.profile-card.tinted .pr-chip{background:var(--tile);color:var(--text);}
+.profile-card.tinted .pr-chip .ic{color:var(--text);}
+
+/* timer de descanso: chip flutuante, neutro (amarelo é só da ação principal) */
+.rest-chip{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:44;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:ff-rise .18s cubic-bezier(.2,.7,.2,1) backwards;}
+.rest-chip .rest-label{font-size:12px;color:var(--text-dim);font-weight:600;}
+.rest-chip .btn-sm{min-height:36px;height:36px;padding:0 12px;}
+@media (min-width:761px){.rest-chip{bottom:24px;}}
