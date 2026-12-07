@@ -127,3 +127,9 @@ form.row > input{min-height:44px;}
 .rest-chip .rest-label{font-size:12px;color:var(--text-dim);font-weight:600;}
 .rest-chip .btn-sm{min-height:36px;height:36px;padding:0 12px;}
 @media (min-width:761px){.rest-chip{bottom:24px;}}
+
+/* descanso por exercício: o tempo é um botão que abre o ajuste */
+.rest-time{background:transparent;border:none;padding:4px 2px;border-radius:8px;color:var(--text);cursor:pointer;}
+.rest-time:active{transform:scale(.96);}
+.rest-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px;}
+.rest-options .int-chip{min-height:44px;}

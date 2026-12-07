@@ -44,7 +44,9 @@ export default function SessionPage() {
   const [celebration, setCelebration] = useState(null); // dados do card de conquista após finalizar
   const tickRef = useRef(null);
   // descanso entre séries: 0 = desligado; o fim é um horário, então segue certo com a tela apagada
-  const [restSecs, setRestSecs] = useState(90);
+  const [restBy, setRestBy] = useState({});   // descanso por exercício (nome normalizado → segundos), lembrado entre treinos
+  const [restWho, setRestWho] = useState(null); // exercício do descanso em andamento: { key, name }
+  const [restCfg, setRestCfg] = useState(null); // exercício cujo descanso está sendo ajustado: { key, name }
   const [restEnd, setRestEnd] = useState(null);
   const [restLeft, setRestLeft] = useState(0);
   const createdWorkoutRef = useRef(null); // ficha criada ao finalizar, caso o salvamento da sessão precise ser repetido
@@ -66,8 +68,7 @@ export default function SessionPage() {
   }, [session?.startTime]);
 
   useEffect(() => {
-    const v = parseInt(localStorage.getItem('ferroficha_rest_secs'), 10);
-    if (!Number.isNaN(v)) setRestSecs(v);
+    try { setRestBy(JSON.parse(localStorage.getItem('ferroficha_rest_by_ex') || '{}') || {}); } catch {}
   }, []);
 
   useEffect(() => {
@@ -84,10 +85,18 @@ export default function SessionPage() {
     return () => clearInterval(id);
   }, [restEnd]);
 
-  function chooseRest(secs) {
-    setRestSecs(secs);
-    localStorage.setItem('ferroficha_rest_secs', String(secs));
-    if (!secs) setRestEnd(null);
+  const REST_DEFAULT = 90;
+  const REST_OPTIONS = [[0, 'Sem'], [45, '45 s'], [60, '1 min'], [90, '1:30'], [120, '2 min'], [180, '3 min'], [240, '4 min']];
+  const restKey = (ex) => normName(ex.name);
+  const restFor = (ex) => (restBy[restKey(ex)] ?? REST_DEFAULT);
+  const restText = (secs) => (secs ? (REST_OPTIONS.find((o) => o[0] === secs)?.[1] || fmtDuration(secs)) : 'sem');
+  function chooseRest(who, secs) {
+    const next = { ...restBy, [who.key]: secs };
+    setRestBy(next);
+    try { localStorage.setItem('ferroficha_rest_by_ex', JSON.stringify(next)); } catch {}
+    // se esse exercício está descansando agora, o novo tempo vale já
+    if (restEnd && restWho?.key === who.key) setRestEnd(secs > 0 ? Date.now() + secs * 1000 : null);
+    setRestCfg(null);
   }
 
   useEffect(() => {
@@ -204,7 +213,10 @@ export default function SessionPage() {
     offerFinishIfAllDone(session, next);
     // série feita (não no último exercício): começa o descanso; desmarcar cancela
     if (!ex.sets[si].done) setRestEnd(null);
-    else if (restSecs > 0 && !isCardio(ex) && !allExercisesDone(next)) setRestEnd(Date.now() + restSecs * 1000);
+    else if (restFor(ex) > 0 && !isCardio(ex) && !allExercisesDone(next)) {
+      setRestWho({ key: restKey(ex), name: ex.name });
+      setRestEnd(Date.now() + restFor(ex) * 1000);
+    }
   }
   // botão geral do exercício: marca todas as séries; se já estavam todas feitas, desmarca
   function toggleExerciseDone(ei) {
@@ -552,6 +564,7 @@ export default function SessionPage() {
               <Icon name="check" size={14} /> Feito{!allDone && doneCount > 0 ? ' (' + doneCount + '/' + ex.sets.length + ')' : ''}
             </button>
             <MoreMenu items={[
+              { label: 'Descanso: ' + restText(restFor(ex)), icon: 'clock', onClick: () => setRestCfg({ key: restKey(ex), name: ex.name }) },
               ...(ex.sets.length > 1 ? [{ label: 'Remover última série', icon: 'minus', onClick: () => removeSet(ei) }] : []),
               { label: 'Remover exercício', icon: 'trash', danger: true, onClick: () => removeExerciseFromSession(ei) },
             ]} />
@@ -585,10 +598,6 @@ export default function SessionPage() {
           <button className="btn icon-only" title="Adicionar exercício" aria-label="Adicionar exercício" onClick={() => setAddModal('type')}><Icon name="plus" size={20} /></button>
           <button className="btn btn-finish" onClick={() => requestFinish()}>Finalizar</button>
           <button className="btn btn-danger icon-only" title="Cancelar treino" aria-label="Cancelar treino" onClick={cancelSession}><Icon name="trash" /></button>
-          <MoreMenu label="Descanso entre séries" items={[
-            ...[[60, '1 min'], [90, '1 min 30'], [120, '2 min'], [180, '3 min']].map(([v, t]) => ({ label: 'Descanso: ' + t, icon: restSecs === v ? 'check' : undefined, onClick: () => chooseRest(v) })),
-            { label: 'Sem descanso', icon: restSecs === 0 ? 'check' : undefined, onClick: () => chooseRest(0) },
-          ]} />
         </div>
       </div>
 
@@ -607,12 +616,27 @@ export default function SessionPage() {
       {restEnd && (
         <div className="rest-chip" role="timer" aria-label="Descanso">
           <span className="rest-label">Descanso</span>
-          <Digits value={fmtDuration(restLeft)} />
+          <button className="rest-time" aria-label="Ajustar o descanso" onClick={() => restWho && setRestCfg(restWho)}><Digits value={fmtDuration(restLeft)} /></button>
           <button className="btn btn-sm" onClick={() => setRestEnd((e) => e - 15000)}>−15</button>
           <button className="btn btn-sm" onClick={() => setRestEnd((e) => e + 15000)}>+15</button>
           <button className="icon-btn" aria-label="Pular descanso" onClick={() => setRestEnd(null)}><Icon name="x" /></button>
         </div>
       )}
+
+      {restCfg && (() => {
+        const cur = restBy[restCfg.key] ?? REST_DEFAULT;
+        return (
+          <Modal onClose={() => setRestCfg(null)}>
+            <div className="modal-head"><h2>Descanso</h2><button className="icon-btn" onClick={() => setRestCfg(null)} aria-label="Fechar"><Icon name="x" /></button></div>
+            <p className="faint">{restCfg.name}. Fica salvo para os próximos treinos.</p>
+            <div className="rest-options">
+              {REST_OPTIONS.map(([v, t]) => (
+                <button key={v} className={'int-chip' + (cur === v ? ' on' : '')} onClick={() => chooseRest(restCfg, v)}>{t}</button>
+              ))}
+            </div>
+          </Modal>
+        );
+      })()}
 
       {addModal === 'type' && (
         <Modal onClose={closeAdd}>
