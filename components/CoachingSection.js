@@ -47,7 +47,7 @@ export default function CoachingSection() {
     const name = l.teacher?.display_name || 'esse professor';
     const ok = await confirmDialog(pending
       ? { title: 'Recusar convite?', message: `${name} não terá acesso aos seus treinos.`, confirmLabel: 'Recusar' }
-      : { title: 'Encerrar vínculo?', message: `${name} deixa de ver seus treinos e de enviar fichas. Fichas e comentários que já existem continuam com você.`, confirmLabel: 'Encerrar' });
+      : { title: 'Encerrar vínculo?', message: `${name} deixa de ver seus treinos e de enviar fichas. O que já existe fica com você.`, confirmLabel: 'Encerrar' });
     if (!ok) return;
     setBusy(true);
     const { error } = await supabase.from('coaching').delete().eq('id', l.id);

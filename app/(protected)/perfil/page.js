@@ -106,7 +106,7 @@ export default function PerfilPage() {
         <div className="card" style={{ textAlign: 'center', marginBottom: 14 }}>
           <div className="empty" style={{ padding: '10px 0' }}><div className="big"><Icon name="user" size={38} /></div></div>
           <h3 style={{ margin: '0 0 6px', fontSize: 22 }}>Crie seu perfil</h3>
-          <p className="faint" style={{ margin: '0 0 14px' }}>Com perfil você segue outras pessoas, aparece nas buscas e mostra seus recordes. Os seus treinos continuam privados: só nome, foto, bio e recordes ficam visíveis.</p>
+          <p className="faint" style={{ margin: '0 0 14px' }}>Crie seu perfil para seguir amigos e mostrar seus recordes. Seus treinos continuam privados.</p>
           <button className="btn btn-primary" onClick={() => setEditor(true)}>Criar perfil</button>
         </div>
       ) : (
@@ -131,7 +131,7 @@ export default function PerfilPage() {
           <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Recordes em destaque</h3>
           {prs.length ? prs.map((p) => (
             <div className="pr-row" key={p.name}><Icon name="trophy" size={16} /><span>{p.name}</span><span className="kg">{fmtKg(p.kg)}</span></div>
-          )) : <div className="faint" style={{ fontSize: 13 }}>Registre treinos com carga para os recordes aparecerem aqui.</div>}
+          )) : <div className="faint" style={{ fontSize: 13 }}>Seus recordes aparecem aqui depois dos primeiros treinos com carga.</div>}
         </div>
       )}
 
@@ -145,7 +145,7 @@ export default function PerfilPage() {
           {results && (
             <div style={{ marginBottom: 14 }}>
               <div className="section-title"><h2>Resultados</h2><button className="btn btn-sm btn-ghost" onClick={() => { setResults(null); setQuery(''); }}>Limpar</button></div>
-              {!results.length ? <div className="empty">Ninguém encontrado com esse nome.</div> : (
+              {!results.length ? <div className="empty">Ninguém com esse nome.</div> : (
                 <div className="grid" style={{ gap: 8 }}>
                   {results.map((r) => (
                     <div key={r.user_id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => setModal({ type: 'profile', userId: r.user_id })}>
@@ -158,7 +158,7 @@ export default function PerfilPage() {
             </div>
           )}
         </>
-      ) : <div className="faint" style={{ fontSize: 13, marginBottom: 14 }}>Crie seu perfil acima para buscar e seguir pessoas.</div>}
+      ) : <div className="faint" style={{ fontSize: 13, marginBottom: 14 }}>Crie seu perfil para buscar e seguir pessoas.</div>}
 
       <CoachingSection />
 

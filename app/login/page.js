@@ -8,7 +8,7 @@ function traduzErro(msg) {
     'Invalid login credentials': 'E-mail ou senha inválidos.',
     'User already registered': 'Já existe uma conta com esse e-mail.',
     'Password should be at least 6 characters': 'A senha precisa ter pelo menos 6 caracteres.',
-    'Email not confirmed': 'Confirme seu e-mail antes de entrar (verifique sua caixa de entrada).',
+    'Email not confirmed': 'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.',
   };
   return map[msg] || msg;
 }
@@ -43,7 +43,7 @@ export default function LoginPage() {
       if (error) {
         setError(traduzErro(error.message));
       } else {
-        setInfo('Conta criada! Se a confirmação por e-mail estiver ativada no seu projeto Supabase, confirme antes de entrar. Caso contrário, já pode fazer login.');
+        setInfo('Conta criada! Se pedirmos confirmação, confira seu e-mail antes de entrar.');
         setMode('signin');
       }
     }

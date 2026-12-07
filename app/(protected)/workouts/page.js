@@ -149,7 +149,7 @@ export default function WorkoutsPage() {
   }
 
   async function stopSharing() {
-    if (!(await confirmDialog({ title: 'Parar de compartilhar?', message: 'O link atual deixa de funcionar. Quem já adicionou a ficha continua com a cópia dela.', confirmLabel: 'Desativar link' }))) return;
+    if (!(await confirmDialog({ title: 'Parar de compartilhar?', message: 'O link para de funcionar. Quem já adicionou fica com a cópia.', confirmLabel: 'Desativar link' }))) return;
     const { error } = await supabase.from('shared_workouts').delete().eq('code', share.code);
     if (error) { toast('Erro ao desativar o link: ' + error.message, 'error'); return; }
     setShare(null);
@@ -164,7 +164,7 @@ export default function WorkoutsPage() {
   }
 
   async function remove(id) {
-    if (!(await confirmDialog({ title: 'Excluir ficha?', message: 'Sessões já registradas no histórico não são apagadas.', confirmLabel: 'Excluir' }))) return;
+    if (!(await confirmDialog({ title: 'Excluir ficha?', message: 'O histórico continua intacto.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('workouts').delete().eq('id', id);
     if (error) { toast('Erro ao excluir.', 'error'); return; }
     toast('Ficha excluída.');
@@ -378,7 +378,7 @@ export default function WorkoutsPage() {
       {typeModal && (
         <Modal onClose={() => setTypeModal(false)}>
           <div className="modal-head"><h2>Adicionar exercício</h2><button className="icon-btn" onClick={() => setTypeModal(false)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <p className="faint">Que tipo de exercício você vai adicionar?</p>
+          <p className="faint">O que vamos adicionar?</p>
           <div className="grid" style={{ gap: 10 }}>
             <button className="list-item type-choice" onClick={() => { setTypeModal(false); openNewExercise(); }}>
               <Icon name="dumbbell" size={22} />
@@ -386,7 +386,7 @@ export default function WorkoutsPage() {
             </button>
             <button className="list-item type-choice" onClick={() => { setTypeModal(false); openNewExercise(uid(), 1); }}>
               <Icon name="link" size={22} />
-              <div className="main"><h3>Bi-set</h3><div className="faint">Dois exercícios agrupados, feitos em sequência.</div></div>
+              <div className="main"><h3>Bi-set</h3><div className="faint">Dois seguidos, sem pausa.</div></div>
             </button>
             <button className="list-item type-choice" onClick={() => { setTypeModal(false); openNewCardio(); }}>
               <Icon name="activity" size={22} />
@@ -418,7 +418,7 @@ export default function WorkoutsPage() {
               {MUSCLE_GROUPS.map((m) => <option key={m}>{m}</option>)}
             </select>
           </div>
-          <label>Séries planejadas <span className="faint" style={{ textTransform: 'none' }}>(cada série pode ter peso e reps diferentes)</span></label>
+          <label>Séries planejadas <span className="faint" style={{ textTransform: 'none' }}>(cada uma pode ser diferente)</span></label>
           <div className="set-row" style={{ gridTemplateColumns: '28px 1fr 1fr 32px', marginBottom: 4 }}>
             <span></span><span>Reps</span><span>Peso (kg)</span><span></span>
           </div>
@@ -443,7 +443,7 @@ export default function WorkoutsPage() {
 
           {share.mode === 'menu' && (
             <>
-              <p className="faint"><strong>{share.workout.name}</strong> vai só com nome, exercícios e séries. Não vai histórico nem cargas.</p>
+              <p className="faint">Vai só a ficha: exercícios e séries. Sem cargas nem histórico.</p>
               <div className="grid" style={{ gap: 8 }}>
                 <button className="btn btn-primary btn-block" onClick={openFriends}>Enviar para amigo</button>
                 <button className="btn btn-block" disabled={shareBusy} onClick={makeLink}>{shareBusy ? 'Gerando...' : 'Copiar link'}</button>
@@ -453,9 +453,9 @@ export default function WorkoutsPage() {
 
           {share.mode === 'friends' && (
             <>
-              <p className="faint">Amigos são quem você segue e te segue de volta. A pessoa escolhe se aceita.</p>
+              <p className="faint">Seus amigos escolhem se aceitam a ficha.</p>
               {friends === null ? <div className="empty">Carregando amigos...</div>
-                : !friends.length ? <div className="empty">Nenhum amigo ainda. Quando você e outra pessoa se seguirem, ela aparece aqui.</div>
+                : !friends.length ? <div className="empty">Sem amigos por aqui ainda. Quando vocês se seguirem, a pessoa aparece aqui.</div>
                 : (
                   <div className="grid" style={{ gap: 8 }}>
                     {friends.map((f) => (
@@ -476,7 +476,7 @@ export default function WorkoutsPage() {
 
           {share.mode === 'link' && (
             <>
-              <p className="faint">Quem abrir o link vê <strong>{share.workout.name}</strong> com os exercícios e as séries, e escolhe se adiciona.</p>
+              <p className="faint">Quem abrir o link vê a ficha e escolhe se adiciona.</p>
               <div className="field"><label>Link</label><input readOnly value={share.link} onFocus={(e) => e.target.select()} /></div>
               <div className="grid" style={{ gap: 8 }}>
                 <button className="btn btn-primary btn-block" onClick={copyLink}>Copiar link</button>
@@ -491,7 +491,7 @@ export default function WorkoutsPage() {
       {receive && (
         <Modal onClose={() => setReceive(null)}>
           <div className="modal-head"><h2>Receber ficha</h2><button className="icon-btn" onClick={() => setReceive(null)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <p className="faint">Cole o link que seu amigo enviou (ou só o código). Você vê a ficha antes de adicionar.</p>
+          <p className="faint">Cole o link ou o código. Você vê a ficha antes de adicionar.</p>
           <div className="field"><label>Link ou código</label><input value={receive.value} onChange={(e) => setReceive({ value: e.target.value })} placeholder="https://.../compartilhado?c=..." autoFocus /></div>
           <button className="btn btn-primary btn-block" onClick={goReceive}>Ver ficha</button>
         </Modal>

@@ -31,7 +31,7 @@ export default function DataPage() {
         return;
       }
       if (!data || !Array.isArray(data.workouts) || !Array.isArray(data.gyms) || !Array.isArray(data.sessions)) {
-        toast('Estrutura do backup não reconhecida. Esperado: gyms, workouts, sessions.', 'error');
+        toast('Arquivo de backup não reconhecido.', 'error');
         return;
       }
       normalizeImportedWorkouts(data.workouts);
@@ -66,7 +66,7 @@ export default function DataPage() {
       }));
 
       if (mode === 'replace') {
-        if (!(await confirmDialog({ title: 'Substituir todos os dados?', message: 'Isso apaga TODAS as suas fichas, academias e sessões atuais e coloca o backup no lugar.', confirmLabel: 'Substituir tudo', typeToConfirm: 'SUBSTITUIR' }))) {
+        if (!(await confirmDialog({ title: 'Substituir todos os dados?', message: 'Suas fichas, academias e sessões atuais serão substituídas pelo backup.', confirmLabel: 'Substituir tudo', typeToConfirm: 'SUBSTITUIR' }))) {
           setBusy(false);
           return;
         }
@@ -125,7 +125,7 @@ export default function DataPage() {
   async function deleteAccount() {
     const ok = await confirmDialog({
       title: 'Excluir minha conta?',
-      message: 'Isso apaga para sempre sua conta, fichas, academias, histórico, foto, seguidores e comentários. Não dá para desfazer. Se quiser guardar algo, exporte o backup antes.',
+      message: 'Sua conta, fichas, academias, histórico, foto, seguidores e comentários somem para sempre. Exporte o backup antes, se quiser guardar algo.',
       confirmLabel: 'Excluir tudo',
       danger: true,
       typeToConfirm: 'EXCLUIR',
@@ -163,20 +163,20 @@ export default function DataPage() {
 
       <div className="card">
         <h3 style={{ marginTop: 0, fontSize: 16, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Exportar backup</h3>
-        <p className="faint" style={{ marginBottom: 10 }}>Baixa um JSON com tudo que está no seu banco hoje — academias, fichas e histórico.</p>
+        <p className="faint" style={{ marginBottom: 10 }}>Baixa tudo em um arquivo: academias, fichas e histórico.</p>
         <button className="btn" disabled={exporting} onClick={exportJSON}>{exporting ? 'Gerando...' : 'Exportar JSON'}</button>
       </div>
 
       <div className="card" style={{ marginTop: 14, borderColor: 'var(--danger, #e5484d)' }}>
         <h3 style={{ marginTop: 0, fontSize: 16, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Excluir minha conta</h3>
-        <p className="faint" style={{ marginBottom: 10 }}>Apaga tudo e encerra seu acesso, sem volta. Exporte o backup antes se quiser guardar seus dados.</p>
+        <p className="faint" style={{ marginBottom: 10 }}>Apaga tudo e encerra seu acesso, sem volta. Faça o backup antes.</p>
         <button className="btn btn-danger" disabled={deleting} onClick={deleteAccount}>{deleting ? 'Excluindo...' : 'Excluir minha conta'}</button>
       </div>
 
       {pending && (
         <Modal onClose={() => !busy && setPending(null)}>
           <div className="modal-head"><h2>Importar backup</h2><button className="icon-btn" onClick={() => !busy && setPending(null)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <p className="faint">Encontrado: {pending.workouts.length} treinos, {pending.gyms.length} academias, {pending.sessions.length} sessões.</p>
+          <p className="faint">No arquivo: {pending.workouts.length} fichas, {pending.gyms.length} academias, {pending.sessions.length} sessões.</p>
           <p>Como deseja aplicar este backup?</p>
           <div className="grid" style={{ gap: 8 }}>
             <button className="btn" disabled={busy} onClick={() => importData('merge')}>

@@ -144,9 +144,9 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
             ))}
           </div>
         ) : (
-          <div className="faint" style={{ fontSize: 12 }}>Aparecem depois do seu primeiro treino. Sem escolha, mostramos suas 3 maiores cargas.</div>
+          <div className="faint" style={{ fontSize: 12 }}>Aparecem depois do primeiro treino. Sem escolha, mostramos suas 3 maiores cargas.</div>
         )}
-        <div className="faint" style={{ fontSize: 11, marginTop: 6 }}>Para cada um, o perfil mostra a maior carga que você já registrou.</div>
+        <div className="faint" style={{ fontSize: 11, marginTop: 6 }}>Mostramos a sua maior carga em cada um.</div>
       </div>
 
       {cropFile && <PhotoCropper file={cropFile} onCancel={(msg) => { setCropFile(null); if (msg) toast(msg, 'error'); }} onDone={cropped} />}
