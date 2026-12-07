@@ -46,7 +46,7 @@ export default function GymsPage() {
   }
 
   async function remove(id) {
-    if (!(await confirmDialog({ title: 'Excluir academia?', message: 'As sessões já registradas continuam no histórico, só perdem o vínculo com a academia.', confirmLabel: 'Excluir' }))) return;
+    if (!(await confirmDialog({ title: 'Excluir academia?', message: 'O histórico fica, só perde o vínculo com a academia.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('gyms').delete().eq('id', id);
     if (error) { toast('Erro ao excluir.', 'error'); return; }
     toast('Academia excluída.');

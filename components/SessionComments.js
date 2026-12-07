@@ -46,7 +46,7 @@ export default function SessionComments({ sessionId, isOwner }) {
   }
 
   async function remove(c) {
-    if (!(await confirmDialog({ title: 'Excluir comentário?', message: 'Ele some para você e para quem participa dessa conversa.', confirmLabel: 'Excluir' }))) return;
+    if (!(await confirmDialog({ title: 'Excluir comentário?', message: 'Ele some para todos da conversa.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('session_comments').delete().eq('id', c.id);
     if (error) { toast('Erro ao excluir: ' + error.message, 'error'); return; }
     setComments((prev) => prev.filter((x) => x.id !== c.id));

@@ -77,7 +77,7 @@ export default function DashboardPage() {
         history = await fetchExerciseHistory(supabase);
       } catch (histErr) {
         console.error('Erro ao buscar histórico de exercícios:', histErr);
-        toast('Não consegui buscar as cargas anteriores; usando as da ficha.', 'error');
+        toast('Sem cargas anteriores; usando as da ficha.', 'error');
       }
 
       const session = {
@@ -108,7 +108,7 @@ export default function DashboardPage() {
       };
       const ok = saveActiveSession(session);
       if (!ok) {
-        toast('Armazenamento local bloqueado. Saia do modo privado para iniciar o treino.', 'error');
+        toast('Armazenamento bloqueado. Saia do modo privado para treinar.', 'error');
         return;
       }
       router.push('/session');
@@ -127,7 +127,7 @@ export default function DashboardPage() {
       exercises: [],
     });
     if (!ok) {
-      toast('Armazenamento local bloqueado. Saia do modo privado para iniciar o treino.', 'error');
+      toast('Armazenamento bloqueado. Saia do modo privado para treinar.', 'error');
       return;
     }
     router.push('/session');
@@ -141,7 +141,7 @@ export default function DashboardPage() {
         <div className="plate"><Icon name="dumbbell" size={30} /></div>
         <div className="info">
           <h2>Bora treinar?</h2>
-          <p>{workouts.length ? 'Escolha uma ficha e comece agora.' : 'Cadastre sua primeira ficha, ou comece um treino livre.'}</p>
+          <p>{workouts.length ? 'Escolha uma ficha e comece agora.' : 'Crie sua primeira ficha ou comece um treino livre.'}</p>
         </div>
         <button className="btn btn-primary go" onClick={() => setShowStartModal(true)}>
           Iniciar treino

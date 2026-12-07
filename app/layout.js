@@ -3,7 +3,7 @@ import './ux.css';
 
 export const metadata = {
   title: 'Ferro & Ficha',
-  description: 'Diário de treino de musculação, hospedado, com login pessoal.',
+  description: 'Seu diário de treino de musculação.',
   appleWebApp: { capable: true, title: 'Ferro & Ficha', statusBarStyle: 'black' },
   icons: {
     apple: '/apple-touch-icon.png',

@@ -140,8 +140,8 @@ function ListScreen({ supabase, meId, hasProfile, userId, kind, push, onChanged 
       <div className="empty">
         <div className="big"><Icon name="users" size={38} /></div>
         {kind === 'followers'
-          ? (mine ? 'Ninguém te segue ainda. Compartilhe seu @usuário com os amigos.' : 'Ninguém segue essa pessoa ainda.')
-          : (mine ? 'Você ainda não segue ninguém. Use a busca para achar amigos.' : 'Essa pessoa ainda não segue ninguém.')}
+          ? (mine ? 'Ninguém te segue ainda. Passe seu @usuário para os amigos.' : 'Ninguém segue essa pessoa ainda.')
+          : (mine ? 'Você ainda não segue ninguém. Que tal buscar amigos?' : 'Essa pessoa ainda não segue ninguém.')}
       </div>
     );
   }

@@ -92,7 +92,7 @@ export default function SessionPage() {
       hist = await fetchExerciseHistory(supabase);
     } catch (err) {
       console.error('Erro ao buscar histórico de exercícios:', err);
-      toast('Não consegui buscar os exercícios e cargas anteriores.', 'error');
+      toast('Não consegui buscar suas cargas anteriores.', 'error');
     }
     setHistory(hist);
 
@@ -203,7 +203,7 @@ export default function SessionPage() {
     const ok = await confirmDialog({
       tone: 'success',
       title: 'Treino completo!',
-      message: 'Todos os exercícios estão feitos. Quer finalizar o treino agora?',
+      message: 'Tudo feito! Finalizar o treino?',
       confirmLabel: 'Finalizar treino',
       cancelLabel: 'Ainda não',
     });
@@ -287,7 +287,7 @@ export default function SessionPage() {
   function pickAdhoc() {
     if (!adhoc.name.trim()) { toast('Dê um nome ao exercício.', 'error'); return; }
     if (addKind === 'simple') { commitExercises([buildAdhocEx()], false); return; }
-    if (picked.length >= 2) { toast('O bi-set já tem 2 exercícios. Remova um para trocar.', 'error'); return; }
+    if (picked.length >= 2) { toast('Bi-set cheio. Remova um para trocar.', 'error'); return; }
     setPicked((p) => [...p, buildAdhocEx()]);
     setAdhoc({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
   }
@@ -298,7 +298,7 @@ export default function SessionPage() {
     const ok = await confirmDialog({
       title: 'Cancelar este treino?',
       message: registered
-        ? 'Tudo o que você registrou será descartado. Não dá para desfazer.'
+        ? 'O que você registrou será perdido.'
         : 'O treino em andamento será descartado.',
       confirmLabel: 'Cancelar treino',
       cancelLabel: 'Continuar',
@@ -321,7 +321,7 @@ export default function SessionPage() {
     if (problems.length) {
       const ok = await confirmDialog({
         title: 'Finalizar assim mesmo?',
-        message: 'Estes exercícios estão incompletos. O volume só conta séries com peso e repetições.',
+        message: 'Alguns exercícios estão incompletos. Só séries com peso e reps contam no volume.',
         items: problems.map((p) => p.name),
         confirmLabel: 'Finalizar',
         cancelLabel: 'Voltar',
@@ -571,7 +571,7 @@ export default function SessionPage() {
       {addModal === 'type' && (
         <Modal onClose={closeAdd}>
           <div className="modal-head"><h2>Adicionar exercício</h2><button className="icon-btn" onClick={closeAdd} aria-label="Fechar"><Icon name="x" /></button></div>
-          <p className="faint">Que tipo de exercício você vai adicionar?</p>
+          <p className="faint">O que vamos adicionar?</p>
           <div className="grid" style={{ gap: 10 }}>
             <button className="list-item type-choice" onClick={() => startAdd('simple')}>
               <Icon name="dumbbell" size={22} />
@@ -579,7 +579,7 @@ export default function SessionPage() {
             </button>
             <button className="list-item type-choice" onClick={() => startAdd('biset')}>
               <Icon name="link" size={22} />
-              <div className="main"><h3>Bi-set</h3><div className="faint">Dois exercícios agrupados, feitos em sequência.</div></div>
+              <div className="main"><h3>Bi-set</h3><div className="faint">Dois seguidos, sem pausa.</div></div>
             </button>
             <button className="list-item type-choice" onClick={() => startAdd('cardio')}>
               <Icon name="activity" size={22} />
@@ -616,7 +616,7 @@ export default function SessionPage() {
             <h2>{addKind === 'biset' ? 'Montar bi-set' : 'Adicionar exercício'}</h2>
             <button className="icon-btn" onClick={closeAdd} aria-label="Fechar"><Icon name="x" /></button>
           </div>
-          <p className="faint">{addKind === 'biset' ? 'Escolha 2 exercícios (de fichas, de treinos anteriores ou avulsos).' : 'Escolha um exercício de outra ficha ou crie um avulso, só para este treino.'}</p>
+          <p className="faint">{addKind === 'biset' ? 'Escolha 2 exercícios.' : 'Pegue de outra ficha ou crie um avulso, só para este treino.'}</p>
           {addKind === 'biset' && (
             <div className="biset-picked">
               {[0, 1].map((i) => (
@@ -638,7 +638,7 @@ export default function SessionPage() {
                   {already ? <span className="tag">já na sessão</span> : sel ? <Icon name="check" size={16} /> : <Icon name="plus" size={16} />}
                 </div>
               );
-            }) : <div className="faint">Nenhum exercício cadastrado em fichas ainda.</div>}
+            }) : <div className="faint">Nenhum exercício nas fichas ainda.</div>}
           </div>
           <h3 style={{ fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700, margin: '0 0 8px' }}>Ou criar um avulso</h3>
           <div className="field"><label>Nome</label><input value={adhoc.name} onChange={(e) => setAdhoc({ ...adhoc, name: e.target.value })} placeholder="Ex: Crucifixo inverso" /></div>

@@ -167,7 +167,7 @@ export default function StatsPage() {
     return (
       <div>
         <div className="section-title"><h2>Estatísticas</h2></div>
-        <div className="empty"><div className="big"><Icon name="chart" size={38} /></div>Registre alguns treinos para ver suas estatísticas.</div>
+        <div className="empty"><div className="big"><Icon name="chart" size={38} /></div>Treine um pouco e as estatísticas aparecem aqui.</div>
       </div>
     );
   }
@@ -251,7 +251,7 @@ export default function StatsPage() {
           );
         })}
       </div>
-      {hidden.length >= 3 && !charts.length && <div className="empty">Sem gráficos por aqui. Use + Gráfico para montar o seu.</div>}
+      {hidden.length >= 3 && !charts.length && <div className="empty">Nenhum gráfico por aqui. Que tal criar o seu?</div>}
       {hidden.length > 0 && (
         <div style={{ marginTop: 14 }}><button className="btn btn-block" onClick={() => saveHidden([])}>Restaurar gráficos padrão</button></div>
       )}
