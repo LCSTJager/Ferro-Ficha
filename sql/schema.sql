@@ -492,3 +492,39 @@ alter table public.profiles add constraint profiles_card_colors_check
   check (cardinality(card_colors) <= 2 and array_to_string(card_colors, '') ~ '^(#[0-9a-fA-F]{6}){0,2}$');
 grant insert (card_colors) on public.profiles to authenticated;
 grant update (card_colors) on public.profiles to authenticated;
+
+-- envio de fichas entre amigos (seguem-se mutuamente): pendente → aceita/recusada
+create table if not exists public.workout_sends (
+  id uuid primary key default gen_random_uuid(),
+  sender_id uuid not null default auth.uid() references public.profiles(user_id) on delete cascade,
+  recipient_id uuid not null references public.profiles(user_id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 120),
+  category text check (category is null or char_length(category) <= 40),
+  description text check (description is null or char_length(description) <= 300),
+  exercises jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(exercises) = 'array' and jsonb_array_length(exercises) <= 60 and pg_column_size(exercises) < 100000),
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'declined')),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  check (sender_id <> recipient_id)
+);
+create index if not exists workout_sends_recipient_idx on public.workout_sends (recipient_id, status, created_at desc);
+create index if not exists workout_sends_sender_idx on public.workout_sends (sender_id);
+alter table public.workout_sends enable row level security;
+create policy "sends_select_involved" on public.workout_sends for select to authenticated using (auth.uid() in (sender_id, recipient_id));
+create policy "sends_insert_friends" on public.workout_sends for insert to authenticated
+  with check (
+    sender_id = auth.uid() and status = 'pending'
+    and exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followee_id = recipient_id)
+    and exists (select 1 from public.follows f where f.follower_id = recipient_id and f.followee_id = auth.uid())
+    and (select count(*) from public.workout_sends s where s.sender_id = auth.uid() and s.recipient_id = workout_sends.recipient_id and s.status = 'pending') < 20
+  );
+create policy "sends_respond_recipient" on public.workout_sends for update to authenticated
+  using (recipient_id = auth.uid() and status = 'pending')
+  with check (recipient_id = auth.uid() and status in ('accepted', 'declined'));
+create policy "sends_delete_sender_pending" on public.workout_sends for delete to authenticated using (sender_id = auth.uid() and status = 'pending');
+create policy "sends_delete_recipient_done" on public.workout_sends for delete to authenticated using (recipient_id = auth.uid() and status <> 'pending');
+revoke all on public.workout_sends from anon, authenticated;
+grant select, delete on public.workout_sends to authenticated;
+grant insert (recipient_id, name, category, description, exercises) on public.workout_sends to authenticated;
+grant update (status, responded_at) on public.workout_sends to authenticated;

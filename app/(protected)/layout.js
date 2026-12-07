@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
+import { countInbox } from '@/lib/sends';
 import Toaster from '@/components/Toaster';
 import ConfirmHost from '@/components/ConfirmHost';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
@@ -33,6 +34,7 @@ const TABS = [
 
 export default function ProtectedLayout({ children }) {
   const pathname = usePathname();
+  const [inboxCount, setInboxCount] = useState(0);
   const router = useRouter();
   const [theme, setTheme] = useState('dark');
   const [activeSession, setActiveSession] = useState(null);
@@ -52,6 +54,15 @@ export default function ProtectedLayout({ children }) {
   }
 
   // Pré-carrega as rotas que não são abas (sessão, academias, professor...)
+  // fichas recebidas: confere ao entrar, ao trocar de tela e ao voltar para o app
+  useEffect(() => {
+    let alive = true;
+    const check = () => countInbox(supabase).then((n) => { if (alive) setInboxCount(n); }).catch(() => {});
+    check();
+    window.addEventListener('focus', check);
+    return () => { alive = false; window.removeEventListener('focus', check); };
+  }, [pathname]);
+
   useEffect(() => {
     ['/session', '/gyms', '/professor', '/data'].forEach((h) => router.prefetch(h));
   }, [router]);
@@ -117,7 +128,7 @@ export default function ProtectedLayout({ children }) {
       <nav className="bottom-nav">
         {TABS.map((t) => (
           <button key={t.id} className={activeId === t.id ? 'active' : ''} onClick={() => go(t.href)}>
-            <span className="bn-icon"><Icon name={t.icon} size={20} /></span>
+            <span className="bn-icon"><Icon name={t.icon} size={20} />{t.id === 'workouts' && inboxCount > 0 && <span className="bn-badge">{inboxCount > 9 ? '9+' : inboxCount}</span>}</span>
             {t.label}
           </button>
         ))}

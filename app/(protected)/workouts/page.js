@@ -13,6 +13,9 @@ import { confirmDialog } from '@/lib/confirm';
 import { CATEGORIES, MUSCLE_GROUPS, plannedSummary, uid } from '@/lib/utils';
 import { sanitizeForShare, shareUrl, extractCode } from '@/lib/share';
 import MoreMenu from '@/components/MoreMenu';
+import Avatar from '@/components/Avatar';
+import { normalizeReceived } from '@/lib/share';
+import { loadFriends, sendWorkout, loadInbox, respond } from '@/lib/sends';
 import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio } from '@/lib/cardio';
 
 export default function WorkoutsPage() {
@@ -22,6 +25,11 @@ export default function WorkoutsPage() {
   const [share, setShare] = useState(null);
   const [receive, setReceive] = useState(null);
   const [shareBusy, setShareBusy] = useState(false);
+  const [friends, setFriends] = useState(null);      // amigos (null = carregando)
+  const [sentTo, setSentTo] = useState([]);          // ids que já receberam nesta janela
+  const [sendingTo, setSendingTo] = useState(null);
+  const [inbox, setInbox] = useState([]);            // fichas recebidas aguardando resposta
+  const [answering, setAnswering] = useState(null);
   const [typeModal, setTypeModal] = useState(false); // escolha simples / bi-set ao adicionar exercício
   const cached = peek('workouts');
   const [workouts, setWorkouts] = useState(cached || []);
@@ -32,7 +40,25 @@ export default function WorkoutsPage() {
   // exercício em edição dentro da ficha (null = fechado)
   const [exDraft, setExDraft] = useState(null); // {index:null|number, name, muscleGroup, notes, sets:[{reps,weight}]}
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); refreshInbox(); }, []);
+
+  async function refreshInbox() { setInbox(await loadInbox(supabase)); }
+
+  async function answer(item, accept) {
+    setAnswering(item.id);
+    if (accept) {
+      const clean = normalizeReceived(item);
+      if (!clean) { setAnswering(null); toast('Essa ficha veio inválida.', 'error'); return; }
+      const { error } = await supabase.from('workouts').insert(clean);
+      if (error) { setAnswering(null); toast('Erro ao adicionar a ficha: ' + error.message, 'error'); return; }
+    }
+    const { error: e2 } = await respond(supabase, item.id, accept ? 'accepted' : 'declined');
+    setAnswering(null);
+    if (e2) toast('Não consegui registrar a resposta.', 'error');
+    else toast(accept ? 'Ficha adicionada.' : 'Ficha recusada.', accept ? 'success' : '');
+    setInbox((prev) => prev.filter((x) => x.id !== item.id));
+    if (accept) load();
+  }
 
   async function load() {
     if (!peek('workouts')) setLoading(true);
@@ -70,7 +96,27 @@ export default function WorkoutsPage() {
     load();
   }
 
-  async function openShare(w) {
+  function openShare(w) {
+    setSentTo([]);
+    setShare({ workout: w, mode: 'menu' });
+  }
+
+  async function openFriends() {
+    setShare((s) => ({ ...s, mode: 'friends' }));
+    if (friends === null) setFriends(await loadFriends(supabase));
+  }
+
+  async function sendTo(friend) {
+    setSendingTo(friend.user_id);
+    const { error } = await sendWorkout(supabase, share.workout, friend.user_id);
+    setSendingTo(null);
+    if (error) { toast('Não consegui enviar: ' + error.message, 'error'); return; }
+    setSentTo((prev) => [...prev, friend.user_id]);
+    toast('Enviada para ' + friend.display_name + '.', 'success');
+  }
+
+  async function makeLink() {
+    const w = share.workout;
     setShareBusy(true);
     // uma ficha tem um link só: compartilhar de novo atualiza a cópia com a versão atual
     const snapshot = {
@@ -84,7 +130,7 @@ export default function WorkoutsPage() {
     const { data, error } = await supabase.from('shared_workouts').upsert(snapshot, { onConflict: 'workout_id' }).select('code').single();
     setShareBusy(false);
     if (error || !data) { toast('Erro ao gerar o link: ' + (error?.message || 'tente de novo.'), 'error'); return; }
-    setShare({ workout: w, code: data.code, link: shareUrl(data.code) });
+    setShare({ workout: w, mode: 'link', code: data.code, link: shareUrl(data.code) });
   }
 
   async function copyLink() {
@@ -217,6 +263,32 @@ export default function WorkoutsPage() {
           <MoreMenu items={[{ label: 'Academias', icon: 'building', onClick: () => router.push('/gyms') }]} />
         </div>
       </div>
+
+      {inbox.length > 0 && (
+        <div className="inbox">
+          <div className="inbox-title">Recebidas ({inbox.length})</div>
+          {inbox.map((it) => {
+            const exs = Array.isArray(it.exercises) ? it.exercises : [];
+            const names = exs.slice(0, 3).map((e) => e.name).join(', ') + (exs.length > 3 ? ` +${exs.length - 3}` : '');
+            return (
+              <div className="inbox-item" key={it.id}>
+                <div className="link-row main">
+                  <Avatar url={it.sender.avatar_url} name={it.sender.display_name} size={36} />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="faint" style={{ fontSize: 13 }}>{it.sender.display_name} enviou</div>
+                    <h3 style={{ margin: 0 }}>{it.name}</h3>
+                  </div>
+                </div>
+                <div className="faint" style={{ fontSize: 13 }}>{exs.length} {exs.length === 1 ? 'exercício' : 'exercícios'}{names ? ' · ' + names : ''}</div>
+                <div className="inbox-actions">
+                  <button className="btn" disabled={answering === it.id} onClick={() => answer(it, false)}>Recusar</button>
+                  <button className="btn btn-primary" disabled={answering === it.id} onClick={() => answer(it, true)}>Aceitar</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {loading ? (
         <SkeletonRows rows={4} />
@@ -368,13 +440,51 @@ export default function WorkoutsPage() {
       {share && (
         <Modal onClose={() => setShare(null)}>
           <div className="modal-head"><h2>Compartilhar ficha</h2><button className="icon-btn" onClick={() => setShare(null)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <p className="faint">Quem abrir o link vê <strong>{share.workout.name}</strong> com os exercícios e as séries. Não vai histórico nem cargas, e a pessoa escolhe se adiciona.</p>
-          <div className="field"><label>Link</label><input readOnly value={share.link} onFocus={(e) => e.target.select()} /></div>
-          <div className="grid" style={{ gap: 8 }}>
-            <button className="btn btn-primary btn-block" onClick={copyLink}>Copiar link</button>
-            {typeof navigator !== 'undefined' && navigator.share && <button className="btn btn-block" onClick={nativeShare}>Compartilhar</button>}
-            <button className="btn btn-danger btn-block" onClick={stopSharing}>Parar</button>
-          </div>
+
+          {share.mode === 'menu' && (
+            <>
+              <p className="faint"><strong>{share.workout.name}</strong> vai só com nome, exercícios e séries. Não vai histórico nem cargas.</p>
+              <div className="grid" style={{ gap: 8 }}>
+                <button className="btn btn-primary btn-block" onClick={openFriends}>Enviar para amigo</button>
+                <button className="btn btn-block" disabled={shareBusy} onClick={makeLink}>{shareBusy ? 'Gerando...' : 'Copiar link'}</button>
+              </div>
+            </>
+          )}
+
+          {share.mode === 'friends' && (
+            <>
+              <p className="faint">Amigos são quem você segue e te segue de volta. A pessoa escolhe se aceita.</p>
+              {friends === null ? <div className="empty">Carregando amigos...</div>
+                : !friends.length ? <div className="empty">Nenhum amigo ainda. Quando você e outra pessoa se seguirem, ela aparece aqui.</div>
+                : (
+                  <div className="grid" style={{ gap: 8 }}>
+                    {friends.map((f) => (
+                      <div className="list-item" key={f.user_id}>
+                        <div className="link-row main"><Avatar url={f.avatar_url} name={f.display_name} size={36} /><h3 style={{ margin: 0 }}>{f.display_name}</h3></div>
+                        <div className="actions">
+                          <button className="btn" disabled={sendingTo === f.user_id || sentTo.includes(f.user_id)} onClick={() => sendTo(f)}>
+                            {sentTo.includes(f.user_id) ? 'Enviada' : sendingTo === f.user_id ? 'Enviando...' : 'Enviar'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              <button className="btn btn-block" style={{ marginTop: 10 }} onClick={() => setShare((s) => ({ ...s, mode: 'menu' }))}>Voltar</button>
+            </>
+          )}
+
+          {share.mode === 'link' && (
+            <>
+              <p className="faint">Quem abrir o link vê <strong>{share.workout.name}</strong> com os exercícios e as séries, e escolhe se adiciona.</p>
+              <div className="field"><label>Link</label><input readOnly value={share.link} onFocus={(e) => e.target.select()} /></div>
+              <div className="grid" style={{ gap: 8 }}>
+                <button className="btn btn-primary btn-block" onClick={copyLink}>Copiar link</button>
+                {typeof navigator !== 'undefined' && navigator.share && <button className="btn btn-block" onClick={nativeShare}>Compartilhar</button>}
+                <button className="btn btn-danger btn-block" onClick={stopSharing}>Parar</button>
+              </div>
+            </>
+          )}
         </Modal>
       )}
 

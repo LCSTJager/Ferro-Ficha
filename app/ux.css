@@ -106,3 +106,11 @@ form.row > input{min-height:44px;}
 .crop-mask{position:absolute;inset:0;pointer-events:none;border-radius:12px;background:radial-gradient(circle 140px at center,transparent 139px,rgba(0,0,0,.6) 140px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);}
 .crop-zoom{width:100%;max-width:280px;display:block;margin:0 auto;accent-color:var(--accent);}
 .crop-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+
+/* fichas recebidas de amigos */
+.inbox{margin-bottom:16px;padding:12px;border-radius:var(--radius);background:var(--surface2);display:grid;gap:10px;}
+.inbox-title{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);font-weight:700;}
+.inbox-item{display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--surface);}
+.inbox-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.bottom-nav .bn-icon{position:relative;}
+.bn-badge{position:absolute;top:-6px;right:-10px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:17px;text-align:center;}
