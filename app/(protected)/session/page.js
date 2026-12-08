@@ -172,6 +172,7 @@ export default function SessionPage() {
       weight: '', reps: '',
       weightPlaceholder: last ? (last.weight !== '' ? last.weight : last.weightPlaceholder) : '',
       repsPlaceholder: last ? (last.reps !== '' ? last.reps : last.repsPlaceholder) : '',
+      notesPlaceholder: last ? (last.notes || last.notesPlaceholder || '') : '',
       notes: '',
       done: false,
     });
@@ -199,6 +200,7 @@ export default function SessionPage() {
     next.exercises[ei].sets.forEach((set) => {
       if (set.weightPlaceholder !== '' && set.weightPlaceholder != null) set.weight = set.weightPlaceholder;
       if (set.repsPlaceholder !== '' && set.repsPlaceholder != null) set.reps = set.repsPlaceholder;
+      if (!set.notes && set.notesPlaceholder) set.notes = set.notesPlaceholder;
     });
     persist(next);
   }
@@ -386,7 +388,7 @@ export default function SessionPage() {
     // Placeholders são só visuais: não vão para o histórico.
     const exercises = session.exercises.map((ex) => ({
       ...ex,
-      sets: ex.sets.map(({ weightPlaceholder, repsPlaceholder, ...set }) => set),
+      sets: ex.sets.map(({ weightPlaceholder, repsPlaceholder, notesPlaceholder, ...set }) => set),
     }));
 
     let workoutId = session.workoutId;
@@ -482,7 +484,7 @@ export default function SessionPage() {
 
   // agrupa exercícios vizinhos com o mesmo groupId (bi-set); a lista continua plana
   const blocks = groupBlocks(session.exercises);
-  const hasHint = (x) => (x.weightPlaceholder !== '' && x.weightPlaceholder != null) || (x.repsPlaceholder !== '' && x.repsPlaceholder != null);
+  const hasHint = (x) => (x.weightPlaceholder !== '' && x.weightPlaceholder != null) || (x.repsPlaceholder !== '' && x.repsPlaceholder != null) || !!x.notesPlaceholder;
 
   const firstPending = blocks.findIndex((b) => !blockDone(session, b));
   const openBlk = openIdx == null || openIdx >= blocks.length ? firstPending : openIdx;
@@ -576,7 +578,7 @@ export default function SessionPage() {
             <span>{set.setNumber}</span>
             <input type="number" step="0.5" value={set.weight} placeholder={set.weightPlaceholder !== '' && set.weightPlaceholder != null ? String(set.weightPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'weight', e.target.value)} />
             <input type="number" value={set.reps} placeholder={set.repsPlaceholder !== '' && set.repsPlaceholder != null ? String(set.repsPlaceholder) : ''} onChange={(e) => updateSet(ei, si, 'reps', e.target.value)} />
-            <input type="text" value={set.notes} onChange={(e) => updateSet(ei, si, 'notes', e.target.value)} />
+            <input type="text" value={set.notes} placeholder={set.notesPlaceholder || ''} onChange={(e) => updateSet(ei, si, 'notes', e.target.value)} />
             <button className={'set-check' + (set.done ? ' on' : '')} aria-pressed={!!set.done} aria-label={set.done ? 'Série feita (toque para desmarcar)' : 'Marcar série como feita'} onClick={() => toggleSetDone(ei, si)}>
               <Icon name="check" size={16} />
             </button>
