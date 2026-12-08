@@ -91,7 +91,8 @@ main{flex:1;padding:20px 18px 90px;}
 label{display:block;font-size:13px;font-weight:600;color:var(--text-dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;}
 input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:10px;font-size:15px;font-family:inherit;}
 /* iOS dá zoom ao focar campos com fonte menor que 16px */
-@supports (-webkit-touch-callout:none){input,select,textarea{font-size:15px;}}
+/* iPhone dá zoom ao focar campo com fonte menor que 16px: NÃO baixar este valor */
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px;}}
 html{-webkit-text-size-adjust:100%;touch-action:manipulation;}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;}
 textarea{resize:vertical;min-height:60px;}
