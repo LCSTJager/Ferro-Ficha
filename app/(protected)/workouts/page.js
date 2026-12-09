@@ -266,9 +266,11 @@ export default function WorkoutsPage() {
       <div className="section-title">
         <h2>Fichas</h2>
         <div className="row" style={{ display: 'flex', gap: 8 }}>
-          <button className="btn" onClick={() => setReceive({ value: '' })}><Icon name="download" /> Receber</button>
           <button className="btn btn-primary" onClick={openNew}>+ Novo</button>
-          <MoreMenu items={[{ label: 'Academias', icon: 'building', onClick: () => router.push('/gyms') }]} />
+          <MoreMenu items={[
+            { label: 'Receber por link', icon: 'download', onClick: () => setReceive({ value: '' }) },
+            { label: 'Academias', icon: 'building', onClick: () => router.push('/gyms') },
+          ]} />
         </div>
       </div>
 

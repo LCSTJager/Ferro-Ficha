@@ -7,14 +7,12 @@ export default function SplashHider() {
   useEffect(() => {
     const el = document.getElementById('splash');
     if (!el) return undefined;
-    let t2;
+    // Só esconde (classe), nunca remove o nó: ele pertence ao React, e tirá-lo do DOM
+    // quebrava a navegação ("removeChild/insertBefore") ao trocar de página.
     const t1 = setTimeout(() => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        el.classList.add('out');
-        t2 = setTimeout(() => el.remove(), 400);
-      }));
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('out')));
     }, Math.max(120, 450 - performance.now()));
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    return () => clearTimeout(t1);
   }, []);
   return null;
 }
