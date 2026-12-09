@@ -146,3 +146,6 @@ html[data-theme="light"] .splash{background:var(--bg);}
 @keyframes splash-pulse{0%,100%{transform:scale(.94);}50%{transform:scale(1);}}
 @keyframes splash-shine{0%{background-position:150% 0;}60%,100%{background-position:-50% 0;}}
 @media (prefers-reduced-motion:reduce){.splash-plate,.splash-plate::before{animation:none;}}
+
+/* a folha nunca passa da área visível (com o teclado aberto ela encolhe junto) */
+.modal-backdrop .modal{max-height:min(92vh,100%);}
