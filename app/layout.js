@@ -1,5 +1,6 @@
 import './globals.css';
 import './ux.css';
+import SplashHider from '@/components/SplashHider';
 
 export const metadata = {
   title: 'Ferro & Ficha',
@@ -40,7 +41,15 @@ export default function RootLayout({ children }) {
         />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {/* abertura: HTML + CSS puro, aparece antes do JavaScript carregar */}
+        <div id="splash" className="splash" aria-hidden="true">
+          <div className="splash-plate" />
+          <div className="splash-word">Ferro &amp; Ficha</div>
+        </div>
+        <SplashHider />
+        {children}
+      </body>
     </html>
   );
 }

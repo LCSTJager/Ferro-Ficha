@@ -9,6 +9,7 @@ import Toaster from '@/components/Toaster';
 import ConfirmHost from '@/components/ConfirmHost';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
 import Digits from '@/components/Digits';
+import { hydrateCache } from '@/lib/cache';
 // As 5 abas vêm junto com o app: trocar de aba não busca nada na rede
 import DashboardPage from './dashboard/page';
 import WorkoutsPage from './workouts/page';
@@ -39,9 +40,17 @@ export default function ProtectedLayout({ children }) {
   const checkingResp = useRef(false);
   const router = useRouter();
   const [theme, setTheme] = useState('dark');
+  const [ready, setReady] = useState(false); // cache do aparelho carregado (as abas só desenham depois, sem divergir do servidor)
   const [activeSession, setActiveSession] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const supabase = createClient();
+
+  useEffect(() => {
+    supabase.auth.getSession() // local, sem ida ao servidor
+      .then(({ data }) => hydrateCache(data?.session?.user?.id))
+      .catch(() => {})
+      .finally(() => setReady(true));
+  }, []);
 
   // Troca de aba sem ida ao servidor: só atualiza a URL (o Next acompanha o history)
   // e a aba certa é desenhada na hora. Rotas fora das abas seguem pelo router normal.
@@ -138,7 +147,7 @@ export default function ProtectedLayout({ children }) {
         </div>
       )}
 
-      <main>{TabPage ? <TabPage /> : children}</main>
+      <main>{ready ? (TabPage ? <TabPage /> : children) : null}</main>
 
       <nav className="bottom-nav">
         {TABS.map((t) => (

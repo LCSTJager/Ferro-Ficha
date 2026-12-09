@@ -10,19 +10,20 @@ import ProfileEditor from '@/components/ProfileEditor';
 import ProfileModal from '@/components/ProfileModal';
 import CoachingSection from '@/components/CoachingSection';
 import { createClient } from '@/lib/supabase/client';
-import { clearCache } from '@/lib/cache';
+import { clearCache, peek, put } from '@/lib/cache';
 import { toast } from '@/lib/toast';
 import { fmtKg, fmtVolume, lastTrainedText } from '@/lib/profile';
 
 export default function PerfilPage() {
   const supabase = createClient();
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState(null);
-  const [social, setSocial] = useState({ followers: 0, following: 0 });
-  const [exerciseNames, setExerciseNames] = useState([]);
+  const cached = peek('perfil');
+  const [loading, setLoading] = useState(!cached);
+  const [profile, setProfile] = useState(cached?.profile ?? null);
+  const [social, setSocial] = useState(cached?.social || { followers: 0, following: 0 });
+  const [exerciseNames, setExerciseNames] = useState(cached?.exerciseNames || []);
   const [editor, setEditor] = useState(false);
-  const [meId, setMeId] = useState(null);
+  const [meId, setMeId] = useState(cached?.meId ?? null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null); // null = sem busca
   const [searching, setSearching] = useState(false);
@@ -46,7 +47,7 @@ export default function PerfilPage() {
   }
 
   async function load() {
-    setLoading(true);
+    if (!peek('perfil')) setLoading(true);
     try {
       const { data: authSess } = await supabase.auth.getSession(); // local, sem ida ao servidor (o proxy já valida)
       const uid = authSess?.session?.user?.id;
@@ -58,10 +59,12 @@ export default function PerfilPage() {
       if (pErr) throw pErr;
       setProfile(p);
       setExerciseNames([...new Set((sess || []).flatMap((s) => (s.exercises || []).map((e) => e.name).filter(Boolean)))].sort());
+      let socialNow = { followers: 0, following: 0 };
       if (p) {
         const { data: soc } = await supabase.rpc('profile_social', { p_user: uid });
-        if (soc?.[0]) setSocial({ followers: Number(soc[0].followers), following: Number(soc[0].following) });
+        if (soc?.[0]) { socialNow = { followers: Number(soc[0].followers), following: Number(soc[0].following) }; setSocial(socialNow); }
       }
+      put('perfil', { profile: p, social: socialNow, meId: uid, exerciseNames: [...new Set((sess || []).flatMap((s) => (s.exercises || []).map((e) => e.name).filter(Boolean)))].sort() });
     } catch (err) {
       toast('Erro ao carregar o perfil: ' + (err.message || 'tente recarregar.'), 'error');
     }
