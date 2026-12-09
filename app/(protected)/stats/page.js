@@ -10,6 +10,7 @@ import TrainingCalendar from '@/components/TrainingCalendar';
 import HBars from '@/components/HBars';
 import MoreMenu from '@/components/MoreMenu';
 import { toast } from '@/lib/toast';
+import { peek, put } from '@/lib/cache';
 import { fmtVolume } from '@/lib/profile';
 import { confirmDialog } from '@/lib/confirm';
 import { computeChart, normalizeConfig, describe, METRICS } from '@/lib/chartBuilder';
@@ -17,13 +18,15 @@ import { lastNMonthKeys, monthKey, monthLabel, getCssVar, fmtDate, calcSessionVo
 
 export default function StatsPage() {
   const supabase = createClient();
-  const [sessions, setSessions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [exerciseNames, setExerciseNames] = useState([]);
-  const [selectedExercise, setSelectedExercise] = useState('');
+  const cached = peek('stats');
+  const namesOf = (list) => [...new Set((list || []).flatMap((s) => (s.exercises || []).map((e) => e.name)))];
+  const [sessions, setSessions] = useState(cached?.sessions || []);
+  const [loading, setLoading] = useState(!cached);
+  const [exerciseNames, setExerciseNames] = useState(cached ? namesOf(cached.sessions) : []);
+  const [selectedExercise, setSelectedExercise] = useState(cached ? (namesOf(cached.sessions)[0] || '') : '');
   const [themeTick, setThemeTick] = useState(0);
-  const [gyms, setGyms] = useState([]);
-  const [charts, setCharts] = useState([]); // [{ id, config }]
+  const [gyms, setGyms] = useState(cached?.gyms || []);
+  const [charts, setCharts] = useState(cached?.charts || []); // [{ id, config }]
   const [builder, setBuilder] = useState(null); // null = fechado; { id?, ...config }
   const [savingChart, setSavingChart] = useState(false);
   const [hidden, setHidden] = useState([]); // gráficos padrão que o usuário tirou
@@ -55,7 +58,7 @@ export default function StatsPage() {
   }, []);
 
   async function load() {
-    setLoading(true);
+    if (!peek('stats')) setLoading(true);
     const [{ data }, { data: g }, { data: c, error: cErr }] = await Promise.all([
       supabase.from('sessions').select('*').order('start_time', { ascending: true }),
       supabase.from('gyms').select('id,name'),
@@ -66,9 +69,10 @@ export default function StatsPage() {
     setCharts(c || []);
     const list = data || [];
     setSessions(list);
-    const names = [...new Set(list.flatMap((s) => (s.exercises || []).map((e) => e.name)))];
+    const names = namesOf(list);
     setExerciseNames(names);
-    if (names.length) setSelectedExercise(names[0]);
+    setSelectedExercise((cur) => (cur && names.includes(cur) ? cur : names[0] || cur)); // a escolha do usuário sobrevive à atualização
+    if (!cErr) put('stats', { sessions: list, gyms: g || [], charts: c || [] });
     setLoading(false);
   }
 
