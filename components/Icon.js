@@ -20,6 +20,7 @@ const P = {
   copy: <><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   play: <path d="M6 4l14 8-14 8z" />,
+  swap: <path d="M7 7h12l-3-3M17 17H5l3 3" />,
   undo: <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />,
   up: <path d="m18 15-6-6-6 6" />,
   down: <path d="m6 9 6 6 6-6" />,

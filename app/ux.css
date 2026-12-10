@@ -149,3 +149,8 @@ html[data-theme="light"] .splash{background:var(--bg);}
 
 /* a folha nunca passa da área visível (com o teclado aberto ela encolhe junto) */
 .modal-backdrop .modal{max-height:min(92vh,100%);}
+
+/* diferenças entre a sessão e a ficha (tela Finalizar) */
+.sync-list{margin:0 0 10px;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:var(--text-dim);}
+.sync-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.sync-choice .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);}
