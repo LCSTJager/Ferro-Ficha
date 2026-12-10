@@ -66,7 +66,7 @@ export default function DataPage() {
       }));
 
       if (mode === 'replace') {
-        if (!(await confirmDialog({ title: 'Substituir todos os dados?', message: 'Suas fichas, academias e sessões atuais serão substituídas pelo backup.', confirmLabel: 'Substituir tudo', typeToConfirm: 'SUBSTITUIR' }))) {
+        if (!(await confirmDialog({ title: 'Substituir todos os dados?', message: 'O backup toma o lugar de tudo que você tem aqui.', confirmLabel: 'Substituir tudo', typeToConfirm: 'SUBSTITUIR' }))) {
           setBusy(false);
           return;
         }
@@ -125,7 +125,7 @@ export default function DataPage() {
   async function deleteAccount() {
     const ok = await confirmDialog({
       title: 'Excluir minha conta?',
-      message: 'Sua conta, fichas, academias, histórico, foto, seguidores e comentários somem para sempre. Exporte o backup antes, se quiser guardar algo.',
+      message: 'Conta, fichas, histórico, foto e seguidores somem para sempre. Quer guardar algo? Exporte o backup antes.',
       confirmLabel: 'Excluir tudo',
       danger: true,
       typeToConfirm: 'EXCLUIR',
@@ -163,13 +163,13 @@ export default function DataPage() {
 
       <div className="card">
         <h3 style={{ marginTop: 0, fontSize: 16, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Exportar backup</h3>
-        <p className="faint" style={{ marginBottom: 10 }}>Baixa tudo em um arquivo: academias, fichas e histórico.</p>
+        <p className="faint" style={{ marginBottom: 10 }}>Tudo em um arquivo: fichas, academias e histórico.</p>
         <button className="btn" disabled={exporting} onClick={exportJSON}>{exporting ? 'Gerando...' : 'Exportar JSON'}</button>
       </div>
 
       <div className="card" style={{ marginTop: 14, borderColor: 'var(--danger, #e5484d)' }}>
         <h3 style={{ marginTop: 0, fontSize: 16, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Excluir minha conta</h3>
-        <p className="faint" style={{ marginBottom: 10 }}>Apaga tudo e encerra seu acesso, sem volta. Faça o backup antes.</p>
+        <p className="faint" style={{ marginBottom: 10 }}>Apaga tudo, sem volta. Faça o backup antes.</p>
         <button className="btn btn-danger" disabled={deleting} onClick={deleteAccount}>{deleting ? 'Excluindo...' : 'Excluir minha conta'}</button>
       </div>
 

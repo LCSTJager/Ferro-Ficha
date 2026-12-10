@@ -94,7 +94,7 @@ export default function PhotoCropper({ file, onCancel, onDone }) {
         <div className="crop-mask" />
       </div>
       <input className="crop-zoom" type="range" min="1" max="4" step="0.01" value={view.z} onChange={(e) => setZoom(parseFloat(e.target.value))} aria-label="Zoom" />
-      <div className="faint" style={{ fontSize: 13, textAlign: 'center', marginTop: 4 }}>Arraste para ajustar. Zoom pelo controle ou com dois dedos.</div>
+      <div className="faint" style={{ fontSize: 13, textAlign: 'center', marginTop: 4 }}>Arraste para ajustar. Zoom com o controle ou dois dedos.</div>
       <div className="crop-actions">
         <button className="btn" onClick={() => onCancel()}>Cancelar</button>
         <button className="btn btn-primary" disabled={!img} onClick={confirm}>Usar foto</button>

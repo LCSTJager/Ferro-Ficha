@@ -49,7 +49,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
   async function save() {
     const name = displayName.trim();
     if (!name) { toast('Informe como você quer aparecer.', 'error'); return; }
-    if (!editing && !USERNAME_RE.test(username)) { toast('Usuário: 3 a 20 caracteres, só letras minúsculas, números e _.', 'error'); return; }
+    if (!editing && !USERNAME_RE.test(username)) { toast('Usuário: 3 a 20 letras minúsculas, números ou _.', 'error'); return; }
 
     setSaving(true);
     try {
@@ -92,13 +92,13 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
           {shownPhoto && <button className="btn btn-sm btn-ghost" onClick={() => { setRemovePhoto(true); setPhotoBlob(null); setPhotoPreview(null); }}>Remover</button>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
-        <div className="faint" style={{ fontSize: 11 }}>A foto é opcional. Você escolhe o corte antes de enviar.</div>
+        <div className="faint" style={{ fontSize: 11 }}>Foto é opcional. Você corta antes de enviar.</div>
       </div>
 
       <div className="field">
         <label>Nome de usuário</label>
         <input value={username} disabled={editing} onChange={(e) => setUsername(cleanUsername(e.target.value))} placeholder="ex: gui_treina" />
-        {!editing && <div className="faint" style={{ fontSize: 11, marginTop: 4 }}>Não dá para mudar depois. Letras minúsculas, números e _.</div>}
+        {!editing && <div className="faint" style={{ fontSize: 11, marginTop: 4 }}>Não muda depois. Minúsculas, números e _.</div>}
       </div>
       <div className="field"><label>Nome de exibição</label><input value={displayName} maxLength={40} onChange={(e) => setDisplayName(e.target.value)} placeholder="Como você quer aparecer" /></div>
       <div className="field"><label>Bio (opcional)</label><textarea value={bio} maxLength={160} onChange={(e) => setBio(e.target.value)} placeholder="Ex: foco em hipertrofia, treino às 6h" /></div>
@@ -144,7 +144,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
             ))}
           </div>
         ) : (
-          <div className="faint" style={{ fontSize: 12 }}>Aparecem depois do primeiro treino. Sem escolha, mostramos suas 3 maiores cargas.</div>
+          <div className="faint" style={{ fontSize: 12 }}>Depois do primeiro treino. Sem escolha, vão as 3 maiores cargas.</div>
         )}
         <div className="faint" style={{ fontSize: 11, marginTop: 6 }}>Mostramos a sua maior carga em cada um.</div>
       </div>

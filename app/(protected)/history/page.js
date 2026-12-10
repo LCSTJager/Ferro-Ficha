@@ -40,7 +40,7 @@ export default function HistoryPage() {
   }
 
   async function remove(id) {
-    if (!(await confirmDialog({ title: 'Excluir sessão?', message: 'Ela sai do histórico e das estatísticas. Não dá para desfazer.', confirmLabel: 'Excluir' }))) return;
+    if (!(await confirmDialog({ title: 'Excluir sessão?', message: 'Some do histórico e das estatísticas. Sem volta.', confirmLabel: 'Excluir' }))) return;
     const { error } = await supabase.from('sessions').delete().eq('id', id);
     if (error) { toast('Erro ao excluir.', 'error'); return; }
     setDetail(null);
