@@ -524,7 +524,7 @@ export default function SessionPage() {
       const prev = sync.workout.exercises;
       const wid = session.workoutId;
       const { error: uErr } = await supabase.from('workouts').update({ exercises: applySessionToWorkout(prev, session.exercises), updated_at: new Date().toISOString() }).eq('id', wid);
-      if (uErr) toast('Treino salvo, mas não consegui atualizar a ficha: ' + uErr.message, 'error');
+      if (uErr) toast('Treino salvo. A ficha não atualizou: ' + uErr.message, 'error');
       else {
         toast('Ficha atualizada.', 'success', {
           label: 'Desfazer',
@@ -714,7 +714,7 @@ export default function SessionPage() {
         return (
           <Modal onClose={() => setRestCfg(null)}>
             <div className="modal-head"><h2>Descanso</h2><button className="icon-btn" onClick={() => setRestCfg(null)} aria-label="Fechar"><Icon name="x" /></button></div>
-            <p className="faint">{restCfg.name}. Fica salvo para os próximos treinos.</p>
+            <p className="faint">{restCfg.name}. Fica salvo pra próxima.</p>
             <div className="rest-options">
               {REST_OPTIONS.map(([v, t]) => (
                 <button key={v} className={'int-chip' + (cur === v ? ' on' : '')} onClick={() => chooseRest(restCfg, v)}>{t}</button>
@@ -772,7 +772,7 @@ export default function SessionPage() {
             <h2>{addKind === 'biset' ? 'Montar bi-set' : addKind === 'replace' ? 'Substituir exercício' : 'Adicionar exercício'}</h2>
             <button className="icon-btn" onClick={closeAdd} aria-label="Fechar"><Icon name="x" /></button>
           </div>
-          <p className="faint">{addKind === 'biset' ? 'Escolha 2 exercícios.' : addKind === 'replace' ? 'No lugar de ' + (session.exercises[replaceIdx]?.name || '') + '. Escolha um da lista ou crie um avulso.' : 'Pegue de outra ficha ou crie um avulso, só para este treino.'}</p>
+          <p className="faint">{addKind === 'biset' ? 'Escolha 2 exercícios.' : addKind === 'replace' ? 'Quem entra no lugar de ' + (session.exercises[replaceIdx]?.name || '') + '?' : 'Pegue de outra ficha ou crie um avulso, só para este treino.'}</p>
           {addKind === 'biset' && (
             <div className="biset-picked">
               {[0, 1].map((i) => (
@@ -808,7 +808,7 @@ export default function SessionPage() {
             {addKind !== 'replace' && <div className="field"><label>Séries</label><input type="number" min="1" value={adhoc.sets} onChange={(e) => setAdhoc({ ...adhoc, sets: e.target.value })} /></div>}
             <div className="field"><label>Repetições</label><input type="number" min="1" value={adhoc.reps} onChange={(e) => setAdhoc({ ...adhoc, reps: e.target.value })} /></div>
           </div>
-          <button className={'btn btn-block' + (addKind === 'biset' ? '' : ' btn-primary')} onClick={pickAdhoc}>{addKind === 'biset' ? 'Usar este avulso no bi-set' : addKind === 'replace' ? 'Usar este avulso' : 'Adicionar avulso à sessão'}</button>
+          <button className={'btn btn-block' + (addKind === 'biset' ? '' : ' btn-primary')} onClick={pickAdhoc}>{addKind === 'biset' ? 'Usar este avulso no bi-set' : addKind === 'replace' ? 'Usar este' : 'Adicionar avulso à sessão'}</button>
           {addKind === 'biset' && (
             <button className="btn btn-primary btn-block" style={{ marginTop: 10 }} disabled={picked.length !== 2} onClick={() => commitExercises(picked, true)}>
               {picked.length === 2 ? 'Criar bi-set' : 'Escolha 2 exercícios (' + picked.length + '/2)'}
@@ -823,10 +823,9 @@ export default function SessionPage() {
         return (
           <Modal onClose={cancelReplace}>
             <div className="modal-head"><h2>Manter as cargas?</h2><button className="icon-btn" onClick={cancelReplace} aria-label="Fechar"><Icon name="x" /></button></div>
-            <p className="faint">Você já lançou séries em <b>{old?.name}</b>. Levar peso e reps para <b>{nw.name}</b>?</p>
+            <p className="faint">Peso e reps de <b>{old?.name}</b> vão para <b>{nw.name}</b> e ficam no histórico dele.</p>
             <button className="btn btn-primary btn-block" onClick={() => doReplace(nw, true)}>Manter cargas</button>
-            <p className="faint" style={{ margin: '6px 0 12px', fontSize: 12 }}>Elas entram no histórico de {nw.name}.</p>
-            <button className="btn btn-block" onClick={() => doReplace(nw, false)}>Começar do zero</button>
+            <button className="btn btn-block" style={{ marginTop: 10 }} onClick={() => doReplace(nw, false)}>Começar do zero</button>
             <button className="btn btn-block" style={{ marginTop: 10 }} onClick={cancelReplace}>Cancelar</button>
           </Modal>
         );
@@ -852,7 +851,7 @@ export default function SessionPage() {
           <div className="field"><label>Observações gerais</label><textarea value={finishForm.notes} onChange={(e) => setFinishForm({ ...finishForm, notes: e.target.value })} /></div>
           {sync && (
             <div className="field sync-box">
-              <label>Diferenças da ficha “{sync.workout.name}”</label>
+              <label>Você mexeu na “{sync.workout.name}”</label>
               <ul className="sync-list">
                 {sync.changes.slice(0, 6).map((c, i) => <li key={i}>{describeChange(c)}</li>)}
                 {sync.changes.length > 6 && <li>e mais {sync.changes.length - 6}</li>}

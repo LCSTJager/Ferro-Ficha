@@ -513,7 +513,7 @@ export default function WorkoutsPage() {
       {receive && (
         <Modal onClose={() => setReceive(null)}>
           <div className="modal-head"><h2>Receber ficha</h2><button className="icon-btn" onClick={() => setReceive(null)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <p className="faint">Cole o link ou o código. Você vê a ficha antes de adicionar.</p>
+          <p className="faint">Cole o link. Você vê antes de adicionar.</p>
           <div className="field"><label>Link ou código</label><input value={receive.value} onChange={(e) => setReceive({ value: e.target.value })} placeholder="https://.../compartilhado?c=..." autoFocus /></div>
           <button className="btn btn-primary btn-block" onClick={goReceive}>Ver ficha</button>
         </Modal>
