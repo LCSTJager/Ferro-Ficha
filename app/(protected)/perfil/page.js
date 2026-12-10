@@ -109,7 +109,7 @@ export default function PerfilPage() {
         <div className="card" style={{ textAlign: 'center', marginBottom: 14 }}>
           <div className="empty" style={{ padding: '10px 0' }}><div className="big"><Icon name="user" size={38} /></div></div>
           <h3 style={{ margin: '0 0 6px', fontSize: 22 }}>Crie seu perfil</h3>
-          <p className="faint" style={{ margin: '0 0 14px' }}>Crie seu perfil para seguir amigos e mostrar seus recordes. Seus treinos continuam privados.</p>
+          <p className="faint" style={{ margin: '0 0 14px' }}>Crie seu perfil, siga amigos e mostre seus recordes. Seus treinos seguem privados.</p>
           <button className="btn btn-primary" onClick={() => setEditor(true)}>Criar perfil</button>
         </div>
       ) : (
@@ -134,7 +134,7 @@ export default function PerfilPage() {
           <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Recordes em destaque</h3>
           {prs.length ? prs.map((p) => (
             <div className="pr-row" key={p.name}><Icon name="trophy" size={16} /><span>{p.name}</span><span className="kg">{fmtKg(p.kg)}</span></div>
-          )) : <div className="faint" style={{ fontSize: 13 }}>Seus recordes aparecem aqui depois dos primeiros treinos com carga.</div>}
+          )) : <div className="faint" style={{ fontSize: 13 }}>Recordes aparecem depois dos primeiros treinos com carga.</div>}
         </div>
       )}
 

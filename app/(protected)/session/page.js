@@ -434,7 +434,7 @@ export default function SessionPage() {
     if (problems.length) {
       const ok = await confirmDialog({
         title: 'Finalizar assim mesmo?',
-        message: 'Alguns exercícios estão incompletos. Só séries com peso e reps contam no volume.',
+        message: 'Tem exercício incompleto. Só série com peso e reps entra no volume.',
         items: problems.map((p) => p.name),
         confirmLabel: 'Finalizar',
         cancelLabel: 'Voltar',

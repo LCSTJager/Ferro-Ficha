@@ -260,7 +260,7 @@ function StudentView({ supabase, studentId }) {
       {sendOpen && (
         <Modal onClose={() => setSendOpen(false)}>
           <div className="modal-head"><h2>Enviar ficha</h2><button className="icon-btn" onClick={() => setSendOpen(false)} aria-label="Fechar"><Icon name="x" /></button></div>
-          <p className="faint">Escolha uma ficha. O aluno recebe uma cópia. Para criar outra, use a aba Fichas.</p>
+          <p className="faint">Escolha uma ficha. O aluno recebe uma cópia.</p>
           {!myWorkouts.length ? <div className="empty">Você ainda não tem fichas.</div> : (
             <div className="grid" style={{ gap: 8 }}>
               {myWorkouts.map((w) => (
