@@ -14,6 +14,7 @@ import Digits from '@/components/Digits';
 import MoreMenu from '@/components/MoreMenu';
 import { CARDIO_GROUP, CARDIO_PRESETS, INTENSITIES, isCardio, cardioText, exerciseLine } from '@/lib/cardio';
 import { groupBlocks } from '@/lib/biset';
+import { diffWorkout, describeChange, applySessionToWorkout } from '@/lib/workoutSync';
 import {
   fmtDuration, loadActiveSession, saveActiveSession, clearActiveSession,
   calcSessionVolume, plannedSummary, uid, MUSCLE_GROUPS,
@@ -29,7 +30,11 @@ export default function SessionPage() {
   const [library, setLibrary] = useState([]); // exercícios das fichas + os já feitos em sessões anteriores (inclui avulsos)
   const [history, setHistory] = useState(new Map()); // última ocorrência de cada exercício, por nome
   const [addModal, setAddModal] = useState(null); // null | 'type' | 'pick'
-  const [addKind, setAddKind] = useState('simple'); // 'simple' | 'biset'
+  const [addKind, setAddKind] = useState('simple'); // 'simple' | 'biset' | 'replace'
+  const [replaceIdx, setReplaceIdx] = useState(null); // exercício que está sendo substituído
+  const [replaceAsk, setReplaceAsk] = useState(null); // { newEx }: pergunta se mantém as cargas
+  const [sync, setSync] = useState(null);             // { workout, changes }: diferenças entre a sessão e a ficha
+  const [syncApply, setSyncApply] = useState(false);
   const [picked, setPicked] = useState([]); // exercícios escolhidos para o bi-set (já no formato da sessão)
   const [adhoc, setAdhoc] = useState({ name: '', muscleGroup: MUSCLE_GROUPS[0], sets: 3, reps: 10 });
   const [cardioDraft, setCardioDraft] = useState({ name: '', minutes: 20, intensity: 2 });
@@ -278,8 +283,8 @@ export default function SessionPage() {
       sets: buildSetsWithPlaceholders(plannedSets, history.get(normName(e.name))?.sets),
     };
   }
-  function buildAdhocEx() {
-    const sets = parseInt(adhoc.sets) || 1;
+  function buildAdhocEx(forceSets) {
+    const sets = forceSets || parseInt(adhoc.sets) || 1;
     const reps = parseInt(adhoc.reps) || 1;
     const planned = Array.from({ length: sets }, () => ({ reps, weight: '' }));
     return {
@@ -309,7 +314,67 @@ export default function SessionPage() {
     setCardioDraft({ name: '', minutes: 20, intensity: 2 });
     toast('Cardio adicionado.', 'success');
   }
-  function closeAdd() { setAddModal(null); setPicked([]); setAddKind('simple'); }
+  function closeAdd() { setAddModal(null); setPicked([]); setAddKind('simple'); setReplaceIdx(null); }
+
+  // ---- Substituir exercício ----
+  const setHasValue = (x) => (x.weight !== '' && x.weight != null) || (x.reps !== '' && x.reps != null);
+  function startReplace(ei) {
+    setReplaceIdx(ei); setAddKind('replace'); setPicked([]); setAddModal('pick');
+  }
+  function askReplace(newEx) {
+    const old = session.exercises[replaceIdx];
+    if (!old) { closeAdd(); return; }
+    if (!old.sets.some((s) => s.done || setHasValue(s))) { doReplace(newEx, false); return; }
+    setAddModal(null);
+    setReplaceAsk({ newEx });
+  }
+  function cancelReplace() { setReplaceAsk(null); closeAdd(); }
+  // keep=true leva peso, reps, obs. e "feito" para o novo exercício; o histórico segue o nome,
+  // então essas cargas passam a valer para o exercício certo na próxima vez.
+  function doReplace(newEx, keep) {
+    const ei = replaceIdx;
+    const old = session.exercises[ei];
+    const n = old.sets.length;
+    const sets = Array.from({ length: n }, (_, i) => {
+      const ph = newEx.sets[Math.min(i, newEx.sets.length - 1)] || {};
+      const o = old.sets[i];
+      return {
+        setNumber: i + 1,
+        weight: keep ? o.weight : '', reps: keep ? o.reps : '', notes: keep ? o.notes : '', done: keep ? !!o.done : false,
+        weightPlaceholder: ph.weightPlaceholder ?? '', repsPlaceholder: ph.repsPlaceholder ?? '', notesPlaceholder: ph.notesPlaceholder ?? '',
+      };
+    });
+    const next = structuredClone(session);
+    next.exercises[ei] = {
+      ...newEx,
+      sets,
+      completed: n > 0 && sets.every((s) => s.done),
+      groupId: old.groupId,
+      replacedFrom: old.replacedFrom || old.exerciseId, // id do exercício da ficha que ele substitui
+      plannedSummary: newEx.sets.length === n ? newEx.plannedSummary : '',
+    };
+    persist(next);
+    setReplaceAsk(null);
+    closeAdd();
+    toast('Trocado: ' + old.name + ' → ' + newEx.name, '', {
+      label: 'Desfazer',
+      onClick: () => {
+        const cur = structuredClone(loadActiveSession() || next);
+        const idx = cur.exercises.findIndex((e) => e.exerciseId === newEx.exerciseId);
+        if (idx >= 0) { cur.exercises[idx] = old; persist(cur); }
+      },
+    });
+  }
+
+  // Diferenças entre o que foi feito e a ficha de origem (aparecem no Finalizar)
+  async function loadSync(sess) {
+    setSync(null); setSyncApply(false);
+    if (!sess.workoutId) return;
+    const { data: w } = await supabase.from('workouts').select('id,name,exercises,coach_id').eq('id', sess.workoutId).maybeSingle();
+    if (!w || w.coach_id) return; // ficha de professor: quem prescreve é ele
+    const changes = diffWorkout(w.exercises, sess.exercises);
+    if (changes.length) setSync({ workout: w, changes });
+  }
   function startAdd(kind) {
     if (kind === 'cardio') { setAddModal('cardio'); return; }
     setAddKind(kind); setPicked([]); setAddModal('pick');
@@ -326,12 +391,14 @@ export default function SessionPage() {
     toast(isBiset ? 'Bi-set adicionado.' : 'Exercício adicionado.', 'success');
   }
   function pickLibrary(e) {
+    if (addKind === 'replace') { askReplace(buildLibraryEx(e)); return; }
     if (addKind === 'simple') { commitExercises([buildLibraryEx(e)], false); return; }
     const key = normName(e.name);
     setPicked((p) => (p.some((x) => normName(x.name) === key) ? p.filter((x) => normName(x.name) !== key) : p.length < 2 ? [...p, buildLibraryEx(e)] : p));
   }
   function pickAdhoc() {
     if (!adhoc.name.trim()) { toast('Dê um nome ao exercício.', 'error'); return; }
+    if (addKind === 'replace') { askReplace(buildAdhocEx(session.exercises[replaceIdx]?.sets.length || 1)); return; }
     if (addKind === 'simple') { commitExercises([buildAdhocEx()], false); return; }
     if (picked.length >= 2) { toast('Bi-set cheio. Remova um para trocar.', 'error'); return; }
     setPicked((p) => [...p, buildAdhocEx()]);
@@ -376,6 +443,7 @@ export default function SessionPage() {
       if (!ok) return;
     }
     setFinishModal(true);
+    loadSync(sess);
   }
 
   async function finalize() {
@@ -452,6 +520,21 @@ export default function SessionPage() {
     refreshMyStats(supabase); // atualiza recordes do perfil (se a pessoa tiver um)
     setFinishModal(false);
     toast('Treino registrado!', 'success');
+    if (sync && syncApply && session.workoutId) {
+      const prev = sync.workout.exercises;
+      const wid = session.workoutId;
+      const { error: uErr } = await supabase.from('workouts').update({ exercises: applySessionToWorkout(prev, session.exercises), updated_at: new Date().toISOString() }).eq('id', wid);
+      if (uErr) toast('Treino salvo, mas não consegui atualizar a ficha: ' + uErr.message, 'error');
+      else {
+        toast('Ficha atualizada.', 'success', {
+          label: 'Desfazer',
+          onClick: async () => {
+            const { error: rErr } = await supabase.from('workouts').update({ exercises: prev, updated_at: new Date().toISOString() }).eq('id', wid);
+            if (rErr) toast('Não consegui desfazer: ' + rErr.message, 'error'); else toast('Ficha restaurada.');
+          },
+        });
+      }
+    }
     const volume = calcSessionVolume(exercises);
     const cardioMin = Math.round(exercises.filter(isCardio).reduce((t, ex) => t + ex.sets.reduce((a, x) => a + (parseFloat(x.minutes) || 0), 0), 0));
     if (volume > 0 || cardioMin > 0) {
@@ -566,6 +649,7 @@ export default function SessionPage() {
               <Icon name="check" size={14} /> Feito{!allDone && doneCount > 0 ? ' (' + doneCount + '/' + ex.sets.length + ')' : ''}
             </button>
             <MoreMenu items={[
+              { label: 'Substituir exercício', icon: 'swap', onClick: () => startReplace(ei) },
               { label: 'Descanso: ' + restText(restFor(ex)), icon: 'clock', onClick: () => setRestCfg({ key: restKey(ex), name: ex.name }) },
               ...(ex.sets.length > 1 ? [{ label: 'Remover última série', icon: 'minus', onClick: () => removeSet(ei) }] : []),
               { label: 'Remover exercício', icon: 'trash', danger: true, onClick: () => removeExerciseFromSession(ei) },
@@ -684,11 +768,11 @@ export default function SessionPage() {
       {addModal === 'pick' && (
         <Modal onClose={closeAdd}>
           <div className="modal-head">
-            <button className="icon-btn" onClick={() => { setPicked([]); setAddModal('type'); }} aria-label="Voltar"><Icon name="back" /></button>
-            <h2>{addKind === 'biset' ? 'Montar bi-set' : 'Adicionar exercício'}</h2>
+            <button className="icon-btn" onClick={() => { if (addKind === 'replace') { closeAdd(); return; } setPicked([]); setAddModal('type'); }} aria-label="Voltar"><Icon name="back" /></button>
+            <h2>{addKind === 'biset' ? 'Montar bi-set' : addKind === 'replace' ? 'Substituir exercício' : 'Adicionar exercício'}</h2>
             <button className="icon-btn" onClick={closeAdd} aria-label="Fechar"><Icon name="x" /></button>
           </div>
-          <p className="faint">{addKind === 'biset' ? 'Escolha 2 exercícios.' : 'Pegue de outra ficha ou crie um avulso, só para este treino.'}</p>
+          <p className="faint">{addKind === 'biset' ? 'Escolha 2 exercícios.' : addKind === 'replace' ? 'No lugar de ' + (session.exercises[replaceIdx]?.name || '') + '. Escolha um da lista ou crie um avulso.' : 'Pegue de outra ficha ou crie um avulso, só para este treino.'}</p>
           {addKind === 'biset' && (
             <div className="biset-picked">
               {[0, 1].map((i) => (
@@ -721,10 +805,10 @@ export default function SessionPage() {
             </select>
           </div>
           <div className="grid grid-2">
-            <div className="field"><label>Séries</label><input type="number" min="1" value={adhoc.sets} onChange={(e) => setAdhoc({ ...adhoc, sets: e.target.value })} /></div>
+            {addKind !== 'replace' && <div className="field"><label>Séries</label><input type="number" min="1" value={adhoc.sets} onChange={(e) => setAdhoc({ ...adhoc, sets: e.target.value })} /></div>}
             <div className="field"><label>Repetições</label><input type="number" min="1" value={adhoc.reps} onChange={(e) => setAdhoc({ ...adhoc, reps: e.target.value })} /></div>
           </div>
-          <button className={'btn btn-block' + (addKind === 'biset' ? '' : ' btn-primary')} onClick={pickAdhoc}>{addKind === 'biset' ? 'Usar este avulso no bi-set' : 'Adicionar avulso à sessão'}</button>
+          <button className={'btn btn-block' + (addKind === 'biset' ? '' : ' btn-primary')} onClick={pickAdhoc}>{addKind === 'biset' ? 'Usar este avulso no bi-set' : addKind === 'replace' ? 'Usar este avulso' : 'Adicionar avulso à sessão'}</button>
           {addKind === 'biset' && (
             <button className="btn btn-primary btn-block" style={{ marginTop: 10 }} disabled={picked.length !== 2} onClick={() => commitExercises(picked, true)}>
               {picked.length === 2 ? 'Criar bi-set' : 'Escolha 2 exercícios (' + picked.length + '/2)'}
@@ -732,6 +816,21 @@ export default function SessionPage() {
           )}
         </Modal>
       )}
+
+      {replaceAsk && (() => {
+        const old = session.exercises[replaceIdx];
+        const nw = replaceAsk.newEx;
+        return (
+          <Modal onClose={cancelReplace}>
+            <div className="modal-head"><h2>Manter as cargas?</h2><button className="icon-btn" onClick={cancelReplace} aria-label="Fechar"><Icon name="x" /></button></div>
+            <p className="faint">Você já lançou séries em <b>{old?.name}</b>. Levar peso e reps para <b>{nw.name}</b>?</p>
+            <button className="btn btn-primary btn-block" onClick={() => doReplace(nw, true)}>Manter cargas</button>
+            <p className="faint" style={{ margin: '6px 0 12px', fontSize: 12 }}>Elas entram no histórico de {nw.name}.</p>
+            <button className="btn btn-block" onClick={() => doReplace(nw, false)}>Começar do zero</button>
+            <button className="btn btn-block" style={{ marginTop: 10 }} onClick={cancelReplace}>Cancelar</button>
+          </Modal>
+        );
+      })()}
 
       {finishModal && (
         <Modal onClose={() => setFinishModal(false)}>
@@ -751,6 +850,19 @@ export default function SessionPage() {
             </select>
           </div>
           <div className="field"><label>Observações gerais</label><textarea value={finishForm.notes} onChange={(e) => setFinishForm({ ...finishForm, notes: e.target.value })} /></div>
+          {sync && (
+            <div className="field sync-box">
+              <label>Diferenças da ficha “{sync.workout.name}”</label>
+              <ul className="sync-list">
+                {sync.changes.slice(0, 6).map((c, i) => <li key={i}>{describeChange(c)}</li>)}
+                {sync.changes.length > 6 && <li>e mais {sync.changes.length - 6}</li>}
+              </ul>
+              <div className="sync-choice">
+                <button type="button" className="btn" aria-pressed={!syncApply} onClick={() => setSyncApply(false)}>Manter ficha</button>
+                <button type="button" className="btn" aria-pressed={syncApply} onClick={() => setSyncApply(true)}>Atualizar ficha</button>
+              </div>
+            </div>
+          )}
           {!session.workoutId && session.exercises.length > 0 && (
             <div className="field">
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, textTransform: 'none', fontSize: 14 }}>
