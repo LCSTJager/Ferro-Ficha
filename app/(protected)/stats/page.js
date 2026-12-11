@@ -223,7 +223,7 @@ export default function StatsPage() {
           if (id === 'load') return (
             <div className="card chart-card" key={id}>
               <div className="row between" style={{ marginBottom: 10, gap: 8 }}>
-                <select style={{ width: 'auto', minWidth: 0, flex: 1 }} value={selectedExercise} onChange={(e) => setSelectedExercise(e.target.value)} aria-label="Exercício">
+                <select style={{ width: 0, minWidth: 0, flex: '1 1 0' }} value={selectedExercise} onChange={(e) => setSelectedExercise(e.target.value)} aria-label="Exercício">
                   {exerciseNames.map((n) => <option key={n}>{n}</option>)}
                 </select>
                 {menu([], () => hideDefault('load'))}

@@ -154,3 +154,9 @@ html[data-theme="light"] .splash{background:var(--bg);}
 .sync-list{margin:0 0 10px;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:var(--text-dim);}
 .sync-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .sync-choice .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);}
+
+/* uma coluna de grid pode encolher abaixo do conteúdo: um select com nome longo de exercício
+   alargava a página inteira (o rodapé saía da tela no Android) */
+.grid > *{min-width:0;}
+.chart-card{min-width:0;max-width:100%;}
+html,body{max-width:100%;overflow-x:clip;}
