@@ -191,6 +191,13 @@ html[data-theme="light"] .splash{background:var(--bg);}
 .chart-card{min-width:0;max-width:100%;}
 html,body{max-width:100%;overflow-x:clip;}
 
+/* histórico: filtros num botão */
+.filter-btn{position:relative;}
+.filter-btn.on{border-color:var(--accent);color:var(--accent);}
+.filter-dot{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:10px;font-weight:700;line-height:16px;text-align:center;padding:0 4px;}
+.filter-form{display:grid;gap:12px;}
+.filter-form label{display:grid;gap:6px;}
+.filter-form label span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);font-weight:700;}
 /* botão flutuante (ação principal ao alcance do polegar) */
 .fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:none;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:39;animation:ff-rise .2s cubic-bezier(.2,.7,.2,1) backwards;}
 .fab:active{transform:scale(.94);}
