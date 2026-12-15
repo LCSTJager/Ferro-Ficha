@@ -260,3 +260,17 @@ button.cfg-row:active{background:var(--surface2);}
 /* rótulo do aceite: texto normal, não o estilo de campo de formulário */
 .terms-check{text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--text);}
 .terms-check span{color:var(--text);}
+
+/* conta */
+.acc-hint{font-size:12px;margin-top:6px;}
+.acc-hint.good{color:var(--ok,#3ecf8e);}
+.acc-hint.bad{color:var(--danger,#ef5350);}
+
+/* aceite dos termos: mais compacto */
+.terms-card{padding:18px;}
+.terms-links{margin:12px 0;gap:6px;}
+.terms-links a{padding:10px 12px;font-size:14px;}
+.terms-check{gap:8px;font-size:13px;line-height:1.35;margin-bottom:12px;align-items:center;}
+.terms-check input{width:18px;height:18px;margin:0;}
+.terms-check span{font-size:13px;}
+.terms-card .btn-ghost{margin-top:4px;}

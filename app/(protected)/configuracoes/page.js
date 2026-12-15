@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
 import PushModal from '@/components/PushModal';
+import AccountModal from '@/components/AccountModal';
 import { createClient } from '@/lib/supabase/client';
 import { clearCache, put } from '@/lib/cache';
 import { toast } from '@/lib/toast';
@@ -39,6 +40,7 @@ export default function ConfiguracoesPage() {
   const [requests, setRequests] = useState([]);
   const [light, setLight] = useState(false);
   const [pushOpen, setPushOpen] = useState(false);
+  const [acc, setAcc] = useState(null); // 'username' | 'email' | 'password'
   const [pushSt, setPushSt] = useState(null);
   const [savingPriv, setSavingPriv] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -50,7 +52,7 @@ export default function ConfiguracoesPage() {
       const u = data?.session?.user;
       if (!u) return;
       setMe({ id: u.id, email: u.email });
-      const { data: p } = await supabase.from('profiles').select('user_id,is_private').eq('user_id', u.id).maybeSingle();
+      const { data: p } = await supabase.from('profiles').select('user_id,is_private,username').eq('user_id', u.id).maybeSingle();
       setProfile(p || null);
       setRequests(await loadRequests(supabase).catch(() => []));
     })();
@@ -140,7 +142,9 @@ export default function ConfiguracoesPage() {
       <div className="cfg-group">
         <div className="cfg-label">Conta</div>
         <div className="card cfg-card">
-          <Row icon="user" title={me?.email || '...'} sub="Seu e-mail de login" />
+          {profile ? <Row icon="user" title={'@' + profile.username} sub="Seu @. Dá pra trocar." onClick={() => setAcc('username')} /> : null}
+          <Row icon="chat" title={me?.email || '...'} sub="E-mail de login" onClick={() => setAcc('email')} />
+          <Row icon="lock" title="Senha" sub="Trocar por uma nova." onClick={() => setAcc('password')} />
           <Row icon="logout" title="Sair" onClick={signOut} />
         </div>
       </div>
@@ -179,6 +183,7 @@ export default function ConfiguracoesPage() {
       </div>
 
       {pushOpen && <PushModal onClose={() => { setPushOpen(false); pushState().then(setPushSt).catch(() => {}); }} />}
-    </div>
+      {acc ? <AccountModal kind={acc} current={profile?.username} email={me?.email} onClose={() => setAcc(null)} onDone={(u) => { if (acc === 'username') { setProfile((p) => ({ ...p, username: u })); put('perfil', null); } setAcc(null); }} /> : null}
+</div>
   );
 }
