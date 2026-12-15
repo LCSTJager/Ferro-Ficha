@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
+import { countRequests } from '@/lib/requests';
 import { countInbox, loadResponses, newResponses, markResponsesSeen } from '@/lib/sends';
 import { toast } from '@/lib/toast';
 import Toaster from '@/components/Toaster';
@@ -12,6 +13,7 @@ import Digits from '@/components/Digits';
 import { hydrateCache } from '@/lib/cache';
 import { syncPush } from '@/lib/push';
 import PushPrompt from '@/components/PushPrompt';
+import TermsGate from '@/components/TermsGate';
 // As 5 abas vêm junto com o app: trocar de aba não busca nada na rede
 import DashboardPage from './dashboard/page';
 import WorkoutsPage from './workouts/page';
@@ -33,12 +35,13 @@ const TABS = [
   { id: 'workouts', href: '/workouts', label: 'Fichas', icon: 'clipboard' },
   { id: 'history', href: '/history', label: 'Histórico', icon: 'clock' },
   { id: 'stats', href: '/stats', label: 'Estatísticas', icon: 'chart' },
-  { id: 'profile', href: '/perfil', label: 'Perfil', icon: 'user', also: ['/gyms', '/data', '/professor'] },
+  { id: 'profile', href: '/perfil', label: 'Perfil', icon: 'user', also: ['/gyms', '/data', '/professor', '/configuracoes'] },
 ];
 
 export default function ProtectedLayout({ children }) {
   const pathname = usePathname();
   const [inboxCount, setInboxCount] = useState(0);
+  const [reqCount, setReqCount] = useState(0);
   const checkingResp = useRef(false);
   const router = useRouter();
   const [theme, setTheme] = useState('dark');
@@ -78,6 +81,7 @@ export default function ProtectedLayout({ children }) {
     let alive = true;
     const check = () => {
       countInbox(supabase).then((n) => { if (alive) setInboxCount(n); }).catch(() => {});
+      countRequests(supabase).then((n) => { if (alive) setReqCount(n); }).catch(() => {});
       if (checkingResp.current) return;
       checkingResp.current = true;
       loadResponses(supabase).then((list) => {
@@ -96,7 +100,7 @@ export default function ProtectedLayout({ children }) {
   }, [pathname]);
 
   useEffect(() => {
-    ['/session', '/gyms', '/professor', '/data'].forEach((h) => router.prefetch(h));
+    ['/session', '/gyms', '/professor', '/data', '/configuracoes'].forEach((h) => router.prefetch(h));
   }, [router]);
 
   useEffect(() => {
@@ -160,11 +164,12 @@ export default function ProtectedLayout({ children }) {
       <nav className="bottom-nav">
         {TABS.map((t) => (
           <button key={t.id} className={activeId === t.id ? 'active' : ''} onClick={() => go(t.href)}>
-            <span className="bn-icon"><Icon name={t.icon} size={20} />{t.id === 'workouts' && inboxCount > 0 && <span className="bn-badge">{inboxCount > 9 ? '9+' : inboxCount}</span>}</span>
+            <span className="bn-icon"><Icon name={t.icon} size={20} />{t.id === 'workouts' && inboxCount > 0 && <span className="bn-badge">{inboxCount > 9 ? '9+' : inboxCount}</span>}{t.id === 'profile' && reqCount > 0 && <span className="bn-badge">{reqCount > 9 ? '9+' : reqCount}</span>}</span>
             {t.label}
           </button>
         ))}
       </nav>
+      {ready && <TermsGate />}
       {ready && <PushPrompt />}
       <Toaster />
       <ConfirmHost />

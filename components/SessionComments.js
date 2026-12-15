@@ -1,4 +1,5 @@
 'use client';
+import { basicProfiles } from '@/lib/people';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
@@ -28,7 +29,7 @@ export default function SessionComments({ sessionId, isOwner }) {
     setComments(data || []);
     const ids = [...new Set((data || []).map((c) => c.author_id))];
     if (ids.length) {
-      const { data: ps } = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id', ids);
+      const ps = await basicProfiles(supabase, ids);
       setAuthors(Object.fromEntries((ps || []).map((p) => [p.user_id, p])));
     }
     setLoading(false);

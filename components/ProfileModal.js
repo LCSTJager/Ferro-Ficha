@@ -7,6 +7,7 @@ import Avatar from '@/components/Avatar';
 import Modal from '@/components/Modal';
 import ProfileCard from '@/components/ProfileCard';
 import { toast } from '@/lib/toast';
+import { basicProfiles } from '@/lib/people';
 import { fmtKg, fmtVolume, lastTrainedText } from '@/lib/profile';
 
 // Navegação em pilha dentro de um modal, como no Instagram:
@@ -34,10 +35,14 @@ export default function ProfileModal({ supabase, meId, hasProfile, start, onClos
   );
 }
 
+// Seguir: o servidor decide se vira "seguindo" ou "pendente" (perfil privado). Devolve o status.
 async function setFollow(supabase, meId, target, follow) {
-  return follow
-    ? supabase.from('follows').insert({ followee_id: target })
-    : supabase.from('follows').delete().eq('follower_id', meId).eq('followee_id', target);
+  if (!follow) {
+    const { error } = await supabase.from('follows').delete().eq('follower_id', meId).eq('followee_id', target);
+    return { error, status: null };
+  }
+  const { data, error } = await supabase.from('follows').insert({ followee_id: target }).select('status').single();
+  return { error, status: data?.status || 'accepted' };
 }
 
 function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) {
@@ -52,8 +57,16 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
         supabase.rpc('profile_social', { p_user: userId }),
       ]);
       if (!alive) return;
-      if (error || !p) { toast('Não consegui abrir esse perfil.', 'error'); setData(false); return; }
-      setData({ profile: p, followers: Number(soc?.[0]?.followers || 0), following: Number(soc?.[0]?.following || 0), iFollow: !!soc?.[0]?.i_follow });
+      if (error) { toast('Não consegui abrir esse perfil.', 'error'); setData(false); return; }
+      let profile = p;
+      let locked = false;
+      if (!profile) { // perfil privado de quem você ainda não segue: só o básico
+        [profile] = await basicProfiles(supabase, [userId]);
+        locked = true;
+        if (!alive) return;
+      }
+      if (!profile) { toast('Não consegui abrir esse perfil.', 'error'); setData(false); return; }
+      setData({ profile, locked, followers: Number(soc?.[0]?.followers || 0), following: Number(soc?.[0]?.following || 0), iFollow: !!soc?.[0]?.i_follow, iPending: !!soc?.[0]?.i_pending });
     })();
     return () => { alive = false; };
   }, [userId]);
@@ -67,10 +80,13 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
   async function toggle() {
     if (!hasProfile) { toast('Crie seu perfil para seguir outras pessoas.', 'error'); return; }
     setBusy(true);
-    const { error } = await setFollow(supabase, meId, userId, !data.iFollow);
+    const undo = data.iFollow || data.iPending;
+    const { error, status } = await setFollow(supabase, meId, userId, !undo);
     setBusy(false);
     if (error) { toast('Erro: ' + error.message, 'error'); return; }
-    setData((d) => ({ ...d, iFollow: !d.iFollow, followers: d.followers + (d.iFollow ? -1 : 1) }));
+    if (undo) setData((d) => ({ ...d, iFollow: false, iPending: false, followers: d.followers - (d.iFollow ? 1 : 0) }));
+    else if (status === 'pending') { setData((d) => ({ ...d, iPending: true })); toast('Pedido enviado.'); }
+    else setData((d) => ({ ...d, iFollow: true, followers: d.followers + 1 }));
     onChanged?.();
   }
 
@@ -84,10 +100,13 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
         <div className="faint">@{profile.username}</div>
         {profile.bio ? <div style={{ fontSize: 14 }}>{profile.bio}</div> : null}
         <div className="follow-counts">
-          <button onClick={() => push({ type: 'list', userId, kind: 'followers' })}><b>{data.followers}</b> seguidores</button>
-          <button onClick={() => push({ type: 'list', userId, kind: 'following' })}><b>{data.following}</b> seguindo</button>
+          <button disabled={data.locked} onClick={() => push({ type: 'list', userId, kind: 'followers' })}><b>{data.followers}</b> seguidores</button>
+          <button disabled={data.locked} onClick={() => push({ type: 'list', userId, kind: 'following' })}><b>{data.following}</b> seguindo</button>
         </div>
       </div>
+      {data.locked ? (
+        <div className="locked-box"><Icon name="lock" size={22} /><b>Perfil privado</b><span className="faint">Peça para seguir e veja os recordes.</span></div>
+      ) : (<>
       <div className="mini-stats">
         <div><div className="n">{profile.sessions_count}</div><div className="l">Treinos</div></div>
         <div><div className="n">{fmtVolume(profile.total_volume)}</div><div className="l">Volume</div></div>
@@ -97,10 +116,11 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
       {prs.length ? prs.map((p) => (
         <div className="pr-row" key={p.name}><Icon name="trophy" size={16} /><span>{p.name}</span><span className="kg">{fmtKg(p.kg)}</span></div>
       )) : <div className="faint" style={{ fontSize: 13, marginBottom: 8 }}>Ainda sem recordes registrados.</div>}
+      </>)}
       </div>
       {userId !== meId && (
-        <button className={'btn btn-block ' + (data.iFollow ? '' : 'btn-primary')} style={{ marginTop: 14 }} disabled={busy} onClick={toggle}>
-          {data.iFollow ? 'Deixar de seguir' : 'Seguir'}
+        <button className={'btn btn-block ' + (data.iFollow || data.iPending ? '' : 'btn-primary')} style={{ marginTop: 14 }} disabled={busy} onClick={toggle}>
+          {data.iFollow ? 'Deixar de seguir' : data.iPending ? 'Cancelar pedido' : profile.is_private ? 'Pedir para seguir' : 'Seguir'}
         </button>
       )}
     </>
@@ -126,10 +146,13 @@ function ListScreen({ supabase, meId, hasProfile, userId, kind, push, onChanged 
     e.stopPropagation();
     if (!hasProfile) { toast('Crie seu perfil para seguir outras pessoas.', 'error'); return; }
     setBusyId(r.user_id);
-    const { error } = await setFollow(supabase, meId, r.user_id, !r.i_follow);
+    const undo = r.i_follow || r.i_pending;
+    const { error, status } = await setFollow(supabase, meId, r.user_id, !undo);
     setBusyId(null);
     if (error) { toast('Erro: ' + error.message, 'error'); return; }
-    setRows((rs) => rs.map((x) => (x.user_id === r.user_id ? { ...x, i_follow: !x.i_follow } : x)));
+    if (!undo && status === 'pending') toast('Pedido enviado.');
+    setRows((rs) => rs.map((x) => (x.user_id === r.user_id
+      ? { ...x, i_follow: !undo && status !== 'pending', i_pending: !undo && status === 'pending' } : x)));
     onChanged?.();
   }
 
@@ -153,8 +176,8 @@ function ListScreen({ supabase, meId, hasProfile, userId, kind, push, onChanged 
           profile={r}
           onClick={() => push({ type: 'profile', userId: r.user_id })}
           action={r.is_me ? null : (
-            <button className={'btn btn-sm ' + (r.i_follow ? '' : 'btn-primary')} disabled={busyId === r.user_id} onClick={(e) => toggle(e, r)}>
-              {r.i_follow ? 'Seguindo' : 'Seguir'}
+            <button className={'btn btn-sm ' + (r.i_follow || r.i_pending ? '' : 'btn-primary')} disabled={busyId === r.user_id} onClick={(e) => toggle(e, r)}>
+              {r.i_follow ? 'Seguindo' : r.i_pending ? 'Solicitado' : 'Seguir'}
             </button>
           )}
         />

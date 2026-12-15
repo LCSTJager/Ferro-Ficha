@@ -34,8 +34,9 @@ export async function proxy(request) {
 
   const path = request.nextUrl.pathname;
   const isLoginRoute = path.startsWith('/login');
+  const isPublicRoute = path === '/termos' || path === '/privacidade'; // páginas legais abrem sem login
 
-  if (!user && !isLoginRoute) {
+  if (!user && !isLoginRoute && !isPublicRoute) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     // lembra para onde a pessoa queria ir (ex.: um link de ficha compartilhada)

@@ -1,4 +1,5 @@
 'use client';
+import { basicProfiles } from '@/lib/people';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Icon from '@/components/Icon';
@@ -32,7 +33,7 @@ function StudentsHome({ supabase, meId }) {
     const ids = (data || []).map((r) => r.student_id);
     let profiles = {};
     if (ids.length) {
-      const { data: ps } = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id', ids);
+      const ps = await basicProfiles(supabase, ids);
       profiles = Object.fromEntries((ps || []).map((p) => [p.user_id, p]));
     }
     setRows((data || []).map((r) => ({ ...r, student: profiles[r.student_id] })));
@@ -146,7 +147,7 @@ function StudentView({ supabase, studentId }) {
   async function load() {
     setLoading(true);
     const [{ data: p }, s, w, mine] = await Promise.all([
-      supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id', studentId).maybeSingle(),
+      basicProfiles(supabase, [studentId]).then((a) => ({ data: a[0] || null })),
       supabase.rpc('coach_student_sessions', { p_student: studentId }),
       supabase.rpc('coach_student_workouts', { p_student: studentId }),
       supabase.from('workouts').select('*').order('created_at', { ascending: false }),
