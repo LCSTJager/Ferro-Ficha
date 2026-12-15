@@ -386,3 +386,13 @@ nav.tabs button:hover{color:var(--text);}
 .preset-row{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;}
 .preset-row button{padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);font-size:13px;}
 .ex-card.cardio .ex-title strong{display:flex;align-items:center;gap:6px;}
+
+/* Celular: só o miolo rola, e só quando o conteúdo passa da tela (acaba o "elástico" em tela curta) */
+@media (max-width:760px){
+  html:has(#app),html:has(#app) body{height:100%;overflow:hidden;}
+  #app{height:100vh;height:100dvh;min-height:0;}
+  #app .topbar{position:static;flex:0 0 auto;}
+  #app .ff-banner{flex:0 0 auto;}
+  #app main{flex:1 1 0;min-height:0;padding-bottom:24px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  #app .bottom-nav{position:static;flex:0 0 auto;}
+}
