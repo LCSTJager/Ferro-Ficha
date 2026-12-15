@@ -51,14 +51,14 @@ export default function PushPrefs() {
       <Line icon="users" title="Seguidores" on={p.follows} onChange={(v) => set({ follows: v })} />
       <Line icon="dumbbell" title="Amigo treinou" on={p.friends_train} onChange={(v) => set({ friends_train: v })} />
       <Line icon="trophy" title="PR de amigo" on={p.friends_pr} onChange={(v) => set({ friends_pr: v })} />
-      <Line icon="bell" title="Cutucada" sub="Quando você some" on={p.nudge} onChange={(v) => set({ nudge: v })}>
+      <Line icon="bell" title="Lembrete" sub="Quando você some" on={p.nudge} onChange={(v) => set({ nudge: v })}>
         <span>Depois de</span>
         <select value={p.nudge_days} onChange={(e) => set({ nudge_days: Number(e.target.value) })} aria-label="Dias parado">
           {(DAYS.includes(p.nudge_days) ? DAYS : [...DAYS, p.nudge_days].sort((a, b) => a - b)).map((d) => <option key={d} value={d}>{d} dias</option>)}
         </select>
         <span>às</span>{hour('nudge_hour')}
       </Line>
-      <Line icon="clock" title="Hora do ferro" sub="Nos seus dias de treino" on={p.daily} onChange={(v) => set({ daily: v })}>
+      <Line icon="clock" title="Hora do treino" sub="Nos seus dias de treino" on={p.daily} onChange={(v) => set({ daily: v })}>
         <span>Às</span>{hour('daily_hour')}
       </Line>
     </div>
