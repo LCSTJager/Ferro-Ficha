@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { peek, put } from '@/lib/cache';
+import Fab from '@/components/Fab';
 import { SkeletonRows } from '@/components/Skeleton';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
@@ -266,7 +267,6 @@ export default function WorkoutsPage() {
       <div className="section-title">
         <h2>Fichas</h2>
         <div className="row" style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-primary" onClick={openNew}>+ Novo</button>
           <MoreMenu items={[
             { label: 'Receber por link', icon: 'download', onClick: () => setReceive({ value: '' }) },
             { label: 'Academias', icon: 'building', onClick: () => router.push('/gyms') },
@@ -518,6 +518,8 @@ export default function WorkoutsPage() {
           <button className="btn btn-primary btn-block" onClick={goReceive}>Ver ficha</button>
         </Modal>
       )}
+      <div className="fab-space" />
+      <Fab label="Nova ficha" onClick={openNew} />
     </div>
   );
 }
