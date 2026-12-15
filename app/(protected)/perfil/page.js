@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { SkeletonProfile } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
-import PushCard from '@/components/PushCard';
+import PushModal from '@/components/PushModal';
 import MoreMenu from '@/components/MoreMenu';
 import { cardTint } from '@/lib/cardColor';
 import ProfileEditor from '@/components/ProfileEditor';
@@ -28,6 +28,7 @@ export default function PerfilPage() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null); // null = sem busca
   const [searching, setSearching] = useState(false);
+  const [pushOpen, setPushOpen] = useState(false);
   const [modal, setModal] = useState(null); // start do ProfileModal
   const [light, setLight] = useState(false);
 
@@ -100,11 +101,40 @@ export default function PerfilPage() {
       <div className="section-title"><h2>Perfil</h2>
         <MoreMenu items={[
           ...(profile ? [{ label: 'Editar perfil', icon: 'edit', onClick: () => setEditor(true) }] : []),
+          { label: 'Avisos', icon: 'bell', onClick: () => setPushOpen(true) },
           { label: 'Dados', icon: 'database', onClick: () => router.push('/data') },
           { label: light ? 'Tema escuro' : 'Tema claro', icon: light ? 'moon' : 'sun', onClick: toggleTheme },
           { label: 'Sair', icon: 'logout', onClick: signOut },
         ]} />
       </div>
+
+      {profile ? (
+        <>
+          <div className="section-title"><h2>Encontrar pessoas</h2></div>
+          <form onSubmit={search} className="row" style={{ marginBottom: 12 }}>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou @usuário" />
+            <button className="btn btn-primary" disabled={searching}>Buscar</button>
+          </form>
+          {results && (
+            <div style={{ marginBottom: 14 }}>
+              <div className="section-title"><h2>Resultados</h2><button className="btn btn-sm btn-ghost" onClick={() => { setResults(null); setQuery(''); }}>Limpar</button></div>
+              {!results.length ? <div className="empty">Ninguém com esse nome.</div> : (
+                <div className="grid" style={{ gap: 8 }}>
+                  {results.map((r) => {
+                    const t = cardTint(r.card_colors);
+                    return (
+                      <div key={r.user_id} className={'list-item' + (t ? ' ' + t.className : '')} style={{ cursor: 'pointer', ...(t?.style || {}) }} onClick={() => setModal({ type: 'profile', userId: r.user_id })}>
+                        <Avatar url={r.avatar_url} name={r.display_name} size={44} />
+                        <div className="main"><h3>{r.display_name}</h3><div className="faint" style={{ fontSize: 12 }}>@{r.username}</div></div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      ) : null}
 
       {!profile ? (
         <div className="card" style={{ textAlign: 'center', marginBottom: 14 }}>
@@ -139,36 +169,6 @@ export default function PerfilPage() {
         </div>
       )}
 
-      <PushCard />
-
-      <div className="section-title"><h2>Encontrar pessoas</h2></div>
-      {profile ? (
-        <>
-          <form onSubmit={search} className="row" style={{ marginBottom: 12 }}>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou @usuário" />
-            <button className="btn btn-primary" disabled={searching}>Buscar</button>
-          </form>
-          {results && (
-            <div style={{ marginBottom: 14 }}>
-              <div className="section-title"><h2>Resultados</h2><button className="btn btn-sm btn-ghost" onClick={() => { setResults(null); setQuery(''); }}>Limpar</button></div>
-              {!results.length ? <div className="empty">Ninguém com esse nome.</div> : (
-                <div className="grid" style={{ gap: 8 }}>
-                  {results.map((r) => {
-                    const t = cardTint(r.card_colors);
-                    return (
-                      <div key={r.user_id} className={'list-item' + (t ? ' ' + t.className : '')} style={{ cursor: 'pointer', ...(t?.style || {}) }} onClick={() => setModal({ type: 'profile', userId: r.user_id })}>
-                        <Avatar url={r.avatar_url} name={r.display_name} size={44} />
-                        <div className="main"><h3>{r.display_name}</h3><div className="faint" style={{ fontSize: 12 }}>@{r.username}</div></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      ) : <div className="faint" style={{ fontSize: 13, marginBottom: 14 }}>Crie seu perfil para buscar e seguir pessoas.</div>}
-
       <CoachingSection />
 
 
@@ -192,6 +192,7 @@ export default function PerfilPage() {
           onSaved={() => { setEditor(false); load(); }}
         />
       )}
+      {pushOpen && <PushModal onClose={() => setPushOpen(false)} />}
     </div>
   );
 }
