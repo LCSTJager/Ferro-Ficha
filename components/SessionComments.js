@@ -71,8 +71,8 @@ export default function SessionComments({ sessionId, isOwner }) {
           </div>
         );
       })}
-      <div className="row" style={{ alignItems: 'flex-end', marginTop: 8 }}>
-        <textarea rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Escreva um comentário" style={{ flex: 1 }} />
+      <div className="comment-form">
+        <textarea rows={1} maxLength={1000} value={text} onChange={(e) => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'; }} placeholder="Escreva um comentário" />
         <button className="btn btn-primary" disabled={sending || !text.trim()} onClick={send}>Enviar</button>
       </div>
     </div>

@@ -171,3 +171,17 @@ html[data-theme="light"] .splash{background:var(--bg);}
 .guide-steps li{display:flex;gap:12px;align-items:center;padding:10px 12px;background:var(--surface2);border-radius:12px;font-size:15px;}
 .guide-steps .n{width:26px;height:26px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
 .step-ic{display:inline-flex;vertical-align:-3px;color:var(--text-dim);}
+/* card de pessoa (seguidores/seguindo/busca): foto + nome + botão na 1ª linha, PRs embaixo */
+.profile-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;}
+.profile-card .main h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.profile-card .pc-sub{font-size:12px;line-height:1.35;}
+.profile-card .btn-sm{min-height:36px;height:36px;padding:0 14px;}
+.profile-card .pr-chips{grid-column:1 / -1;margin-top:0;}
+.profile-card .pr-chip{max-width:100%;white-space:nowrap;}
+.profile-card .pr-chip{overflow:hidden;text-overflow:ellipsis;display:inline-block;}
+.profile-card .pr-chip .ic{vertical-align:-1px;margin-right:2px;}
+
+/* comentário: campo e botão com a mesma altura, alinhados embaixo */
+.comment-form{display:flex;gap:8px;align-items:flex-end;margin-top:8px;}
+.comment-form textarea{flex:1;min-width:0;min-height:44px;height:44px;max-height:120px;resize:none;padding:11px 12px;line-height:1.3;}
+.comment-form .btn{flex-shrink:0;}
