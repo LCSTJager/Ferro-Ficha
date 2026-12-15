@@ -260,3 +260,9 @@ button.cfg-row:active{background:var(--surface2);}
 /* rótulo do aceite: texto normal, não o estilo de campo de formulário */
 .terms-check{text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--text);}
 .terms-check span{color:var(--text);}
+
+/* filtro "Dia": o campo de data do iPhone tem largura própria e estourava o modal */
+.filter-form{grid-template-columns:minmax(0,1fr);}
+.filter-form label{min-width:0;}
+.filter-form input[type=date]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;height:44px;text-align:left;}
+.filter-form input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0;}
