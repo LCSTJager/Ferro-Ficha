@@ -279,3 +279,4 @@ button.cfg-row:active{background:var(--surface2);}
 .terms-check input{width:18px;height:18px;margin:0;}
 .terms-check span{font-size:13px;}
 .terms-card .btn-ghost{margin-top:4px;}
+.acc-link{background:none;border:0;color:var(--accent);font-size:13px;padding:6px 0 0;cursor:pointer;text-align:left;}

@@ -69,6 +69,15 @@ export default function LoginPage() {
     setLoading(false);
   }
 
+  async function forgot() {
+    const id = email.trim();
+    if (!/^[^@\s]+@[^@\s]+$/.test(id)) { setError('Digite seu e-mail no campo de cima.'); return; }
+    setError(''); setLoading(true);
+    await supabase.auth.resetPasswordForEmail(id, { redirectTo: window.location.origin + '/redefinir' });
+    setLoading(false);
+    setInfo('Se o e-mail existir, o link chegou lá.');
+  }
+
   return (
     <div className="auth-wrap">
       <div className="auth-card">
@@ -98,6 +107,7 @@ export default function LoginPage() {
               <span>Li e concordo com os <a href="/termos" target="_blank" rel="noopener noreferrer">Termos</a> e a <a href="/privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.</span>
             </label>
           )}
+          {mode === 'signin' && <button type="button" className="acc-link" style={{ marginBottom: 12 }} onClick={forgot}>Esqueci a senha</button>}
           <button className="btn btn-primary btn-block" disabled={loading} type="submit">
             {loading ? 'Aguarde...' : mode === 'signin' ? 'Entrar' : 'Criar conta'}
           </button>
