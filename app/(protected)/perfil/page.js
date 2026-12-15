@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { SkeletonProfile } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
+import PushCard from '@/components/PushCard';
 import MoreMenu from '@/components/MoreMenu';
 import { cardTint } from '@/lib/cardColor';
 import ProfileEditor from '@/components/ProfileEditor';
@@ -137,6 +138,8 @@ export default function PerfilPage() {
           )) : <div className="faint" style={{ fontSize: 13 }}>Recordes aparecem depois dos primeiros treinos com carga.</div>}
         </div>
       )}
+
+      <PushCard />
 
       <div className="section-title"><h2>Encontrar pessoas</h2></div>
       {profile ? (

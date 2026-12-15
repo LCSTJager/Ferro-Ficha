@@ -10,6 +10,7 @@ import ConfirmHost from '@/components/ConfirmHost';
 import { loadActiveSession, fmtDuration } from '@/lib/utils';
 import Digits from '@/components/Digits';
 import { hydrateCache } from '@/lib/cache';
+import { syncPush } from '@/lib/push';
 // As 5 abas vêm junto com o app: trocar de aba não busca nada na rede
 import DashboardPage from './dashboard/page';
 import WorkoutsPage from './workouts/page';
@@ -50,6 +51,12 @@ export default function ProtectedLayout({ children }) {
       .then(({ data }) => hydrateCache(data?.session?.user?.id))
       .catch(() => {})
       .finally(() => setReady(true));
+    // avisos: renova a assinatura do aparelho (se já estiver ligada)
+    syncPush(supabase);
+    // Android: guarda o evento de "instalar app" para o guia usar
+    const onPrompt = (e) => { e.preventDefault(); window.__ffInstall = e; };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
   // Troca de aba sem ida ao servidor: só atualiza a URL (o Next acompanha o history)

@@ -155,6 +155,22 @@ html[data-theme="light"] .splash{background:var(--bg);}
 .sync-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .sync-choice .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);}
 
+/* avisos push + guia de instalação */
+.install-banner,.push-card{display:flex;align-items:center;gap:10px;}
+.install-banner{margin-bottom:14px;padding:10px 10px 10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);}
+.install-banner .ib-text{flex:1;min-width:0;display:grid;font-size:13px;color:var(--text-dim);line-height:1.3;}
+.install-banner .ib-text b{color:var(--text);font-size:14px;}
+.install-banner .icon-btn{width:32px;height:32px;}
+.ib-ic{width:36px;height:36px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text-dim);flex-shrink:0;}
+.push-card{flex-wrap:wrap;justify-content:space-between;}
+.push-head{display:flex;align-items:center;gap:12px;flex:1;min-width:0;}
+.push-head h3{margin:0 0 2px;font-size:18px;font-family:var(--font-body);font-weight:700;}
+.push-actions{display:flex;gap:8px;}
+.push-actions .btn-sm{min-height:36px;height:36px;padding:0 14px;}
+.guide-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;}
+.guide-steps li{display:flex;gap:12px;align-items:center;padding:10px 12px;background:var(--surface2);border-radius:12px;font-size:15px;}
+.guide-steps .n{width:26px;height:26px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
+.step-ic{display:inline-flex;vertical-align:-3px;color:var(--text-dim);}
 /* card de pessoa (seguidores/seguindo/busca): foto + nome + botão na 1ª linha, PRs embaixo */
 .profile-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;}
 .profile-card .main h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
