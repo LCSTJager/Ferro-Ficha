@@ -310,3 +310,14 @@ button.cfg-row:active{background:var(--surface2);}
 .biset .fx-row{margin-bottom:6px;background:var(--surface);}
 .biset .fx-row:last-child{margin-bottom:0;}
 .acc-link{background:none;border:0;color:var(--accent);font-size:13px;padding:6px 0 0;cursor:pointer;text-align:left;}
+
+/* avisos: escolha por tipo */
+.pp-card{margin-bottom:0;}
+.pp-item{border-bottom:1px solid var(--border);}
+.pp-item:last-child{border-bottom:0;}
+.pp-line{display:flex;align-items:center;gap:12px;padding:12px 14px;}
+.pp-line .cfg-text{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;}
+.pp-line .cfg-text b{font-size:15px;font-weight:600;color:var(--text);}
+.pp-line .cfg-text span{font-size:13px;color:var(--text-faint);text-align:left;}
+.pp-extra{display:flex;align-items:center;gap:8px;padding:0 14px 12px 58px;font-size:13px;color:var(--text-faint);}
+.pp-extra select{width:auto;min-width:0;padding:6px 8px;font-size:14px;}

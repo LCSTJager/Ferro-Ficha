@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import Modal from '@/components/Modal';
 import InstallGuide from '@/components/InstallGuide';
+import PushPrefs from '@/components/PushPrefs';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from '@/lib/toast';
 import { pushState, enablePush, disablePush, sendTestPush } from '@/lib/push';
@@ -46,8 +47,8 @@ export default function PushModal({ onClose, auto = false }) {
   if (!state) return null;
 
   const copy = {
-    off: ['Ligar os avisos?', 'Ficha nova, comentário e um empurrão quando você sumir.'],
-    on: ['Avisos ligados', 'Este aparelho está pronto.'],
+    off: ['Ligar os avisos?', 'Ficha, comentário, amigos e um empurrão quando você sumir.'],
+    on: ['Avisos', 'Escolha o que chega.'],
     'needs-install': ['Avisos', 'Instale o app primeiro.'],
     denied: ['Avisos bloqueados', 'Libere nos ajustes do aparelho.'],
     unsupported: ['Avisos', 'Este navegador não liga avisos.'],
@@ -61,7 +62,8 @@ export default function PushModal({ onClose, auto = false }) {
         <button className="btn btn-primary" style={{ width: '100%' }} disabled={busy} onClick={turnOn}>Ativar</button>
         <button className="btn" style={{ width: '100%', marginTop: 10 }} onClick={onClose}>Agora não</button>
       </>}
-      {state === 'on' && <div className="row">
+      {state === 'on' && <PushPrefs />}
+      {state === 'on' && <div className="row" style={{ marginTop: 12 }}>
         <button className="btn" style={{ flex: 1 }} disabled={busy} onClick={test}>Testar</button>
         <button className="btn" style={{ flex: 1 }} disabled={busy} onClick={turnOff}>Desligar</button>
       </div>}
