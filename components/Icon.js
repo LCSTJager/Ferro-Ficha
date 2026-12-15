@@ -24,6 +24,7 @@ const P = {
   undo: <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />,
   up: <path d="m18 15-6-6-6 6" />,
   down: <path d="m6 9 6 6 6-6" />,
+  filter: <path d="M3 5h18l-7 8v6l-4 2v-8z" />,
   bell: <path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" />,
   share: <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14" />,
   download: <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M8 10l4 4 4-4M12 14V2" />,

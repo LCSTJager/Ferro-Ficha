@@ -7,6 +7,7 @@ import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
+import { requestOpenSession } from '@/lib/nav';
 import InstallBanner from '@/components/InstallBanner';
 import { fmtDate, fmtDuration, saveActiveSession, plannedSummary, loadActiveSession, clearActiveSession } from '@/lib/utils';
 import { fetchExerciseHistory, buildSetsWithPlaceholders, normName } from '@/lib/history';
@@ -165,7 +166,7 @@ export default function DashboardPage() {
         recent.map((s) => {
           const gym = gyms.find((g) => g.id === s.gym_id);
           return (
-            <div key={s.id} className="list-item" style={{ marginBottom: 8, cursor: 'pointer' }} onClick={() => router.push('/history')}>
+            <div key={s.id} className="list-item" style={{ marginBottom: 8, cursor: 'pointer' }} onClick={() => { requestOpenSession(s.id); router.push('/history'); }}>
               <div className="main">
                 <h3>{s.workout_name}</h3>
                 <div className="faint">{fmtDate(s.start_time)} · {fmtDuration(s.duration_sec)} {gym ? '· ' + gym.name : ''}</div>
