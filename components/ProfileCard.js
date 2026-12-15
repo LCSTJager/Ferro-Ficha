@@ -20,7 +20,7 @@ export default function ProfileCard({ profile, onClick, action }) {
       {prs.length > 0 && (
         <div className="pr-chips">
           {prs.map((p) => (
-            <span className="pr-chip" key={p.name}><Icon name="trophy" size={11} /> {p.name} {fmtKg(p.kg)}</span>
+            <span className="pr-chip" key={p.name}><Icon name="trophy" size={12} /><span className="nm">{p.name}</span><b>{fmtKg(p.kg)}</b></span>
           ))}
         </div>
       )}

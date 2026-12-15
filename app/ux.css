@@ -2,7 +2,7 @@
 .more-btn{width:44px;height:44px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:none;border-radius:12px;color:var(--text-dim);padding:0;}
 .more-btn:hover,.more-btn[aria-expanded="true"]{background:var(--surface2);color:var(--text);}
 .more-btn:active{transform:scale(.94);}
-.more-menu{position:fixed;z-index:70;width:200px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:more-pop .14s ease-out;transform-origin:top right;}
+.more-menu{position:fixed;z-index:150;width:200px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:more-pop .14s ease-out;transform-origin:top right;}
 .more-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;background:transparent;border:none;border-radius:9px;color:var(--text);font-size:15px;font-weight:600;text-align:left;}
 .more-menu button:hover,.more-menu button:active{background:var(--surface2);}
 .more-menu button.danger{color:var(--danger);}
@@ -261,6 +261,26 @@ button.cfg-row:active{background:var(--surface2);}
 .terms-check{text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--text);}
 .terms-check span{color:var(--text);}
 
+/* pílulas de PR empilhadas, todas do mesmo tamanho */
+.profile-card .pr-chips{flex-direction:column;flex-wrap:nowrap;gap:6px;width:100%;}
+.profile-card .pr-chip{display:flex;align-items:center;width:100%;box-sizing:border-box;justify-content:flex-start;gap:8px;padding:8px 12px;border-radius:12px;font-size:13px;}
+.profile-card .pr-chip .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.profile-card .pr-chip b{font-weight:700;}
+
+/* seletor de exercícios em destaque */
+.fp-box{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:15px;cursor:pointer;}
+.fp-up{transform:rotate(180deg);}
+.fp-picked{display:grid;gap:6px;margin-top:8px;}
+.fp-chosen{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:var(--surface3);border-radius:12px;font-size:14px;}
+.fp-chosen span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fp-chosen .icon-btn{width:30px;height:30px;}
+.fp-list{margin-top:8px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.fp-search{width:100%;border:0;border-bottom:1px solid var(--border);border-radius:0;box-sizing:border-box;}
+.fp-scroll{max-height:240px;overflow-y:auto;}
+.fp-opt{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);font-size:14px;text-align:left;cursor:pointer;}
+.fp-opt:last-child{border-bottom:0;}
+.fp-tick{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--text-faint);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.fp-opt.on .fp-tick{background:var(--accent);border-color:var(--accent);color:#111;}
 /* filtro "Dia": o campo de data do iPhone tem largura própria e estourava o modal */
 .filter-form{grid-template-columns:minmax(0,1fr);}
 .filter-form label{min-width:0;}
@@ -279,4 +299,14 @@ button.cfg-row:active{background:var(--surface2);}
 .terms-check input{width:18px;height:18px;margin:0;}
 .terms-check span{font-size:13px;}
 .terms-card .btn-ghost{margin-top:4px;}
+
+/* exercícios da ficha: mesmo desenho do cartão recolhido do treino */
+.fx-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 8px 10px 14px;margin-bottom:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);}
+.fx-mark{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:13px;color:var(--text-faint);}
+.fx-sum{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.fx-sum strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fx-sum small{font-size:13px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fx-sum .fx-note{font-style:italic;}
+.biset .fx-row{margin-bottom:6px;background:var(--surface);}
+.biset .fx-row:last-child{margin-bottom:0;}
 .acc-link{background:none;border:0;color:var(--accent);font-size:13px;padding:6px 0 0;cursor:pointer;text-align:left;}
