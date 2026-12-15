@@ -11,6 +11,7 @@ import { loadActiveSession, fmtDuration } from '@/lib/utils';
 import Digits from '@/components/Digits';
 import { hydrateCache } from '@/lib/cache';
 import { syncPush } from '@/lib/push';
+import PushPrompt from '@/components/PushPrompt';
 // As 5 abas vêm junto com o app: trocar de aba não busca nada na rede
 import DashboardPage from './dashboard/page';
 import WorkoutsPage from './workouts/page';
@@ -164,6 +165,7 @@ export default function ProtectedLayout({ children }) {
           </button>
         ))}
       </nav>
+      {ready && <PushPrompt />}
       <Toaster />
       <ConfirmHost />
     </div>

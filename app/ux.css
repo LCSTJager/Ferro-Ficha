@@ -190,3 +190,14 @@ html[data-theme="light"] .splash{background:var(--bg);}
 .grid > *{min-width:0;}
 .chart-card{min-width:0;max-width:100%;}
 html,body{max-width:100%;overflow-x:clip;}
+
+/* botão flutuante (ação principal ao alcance do polegar) */
+.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:none;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:39;animation:ff-rise .2s cubic-bezier(.2,.7,.2,1) backwards;}
+.fab:active{transform:scale(.94);}
+@media (min-width:761px){.fab{bottom:28px;right:28px;}}
+.fab-space{height:64px;}
+/* Iniciar treino: botão esticado pelo card inteiro */
+.hero-start .go{flex:1 1 100%;margin-left:0;min-height:56px;font-size:17px;}
+/* pop-up de avisos */
+.push-hero{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.push-hero p{margin:0;}

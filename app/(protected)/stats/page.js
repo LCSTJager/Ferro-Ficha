@@ -9,6 +9,7 @@ import ChartBuilderModal from '@/components/ChartBuilderModal';
 import TrainingCalendar from '@/components/TrainingCalendar';
 import HBars from '@/components/HBars';
 import MoreMenu from '@/components/MoreMenu';
+import Fab from '@/components/Fab';
 import { toast } from '@/lib/toast';
 import { peek, put } from '@/lib/cache';
 import { fmtVolume } from '@/lib/profile';
@@ -180,7 +181,7 @@ export default function StatsPage() {
     <div>
       <div className="section-title">
         <h2>Estatísticas</h2>
-        <button className="btn btn-primary" onClick={() => setBuilder({})}>+ Gráfico</button>
+        <MoreMenu items={[{ label: 'Restaurar gráficos padrão', icon: 'undo', disabled: !hidden.length, onClick: () => saveHidden([]) }]} />
       </div>
       <div className="headline">
         <div className="hl-main"><div className="hl-n">{headline.count}</div><div className="hl-l">Treinos no mês</div><div className="hl-d">{deltaText(headline.countD)}</div></div>
@@ -256,9 +257,8 @@ export default function StatsPage() {
         })}
       </div>
       {hidden.length >= 3 && !charts.length && <div className="empty">Nenhum gráfico por aqui. Que tal criar o seu?</div>}
-      {hidden.length > 0 && (
-        <div style={{ marginTop: 14 }}><button className="btn btn-block" onClick={() => saveHidden([])}>Restaurar gráficos padrão</button></div>
-      )}
+      <div className="fab-space" />
+      <Fab label="Novo gráfico" onClick={() => setBuilder({})} />
 
       {builder && (
         <ChartBuilderModal
