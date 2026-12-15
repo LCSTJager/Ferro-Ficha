@@ -364,22 +364,21 @@ export default function WorkoutsPage() {
               const rows = blk.idxs.map((i) => {
                 const ex = draft.exercises[i];
                 return (
-                  <div className="ex-row" key={ex.id}>
-                    <div className="top">
-                      <div>
-                        <strong>{ex.name}</strong>
-                        <div className="meta">{ex.muscleGroup} · {plannedSummary(ex.plannedSets)}</div>
-                      </div>
-                      <MoreMenu items={[
-                        { label: 'Editar', icon: 'edit', onClick: () => openEditExercise(i) },
-                        ...(!isBi ? [
-                          { label: 'Subir', icon: 'up', disabled: bi === 0, onClick: () => moveBlock(bi, -1) },
-                          { label: 'Descer', icon: 'down', disabled: bi === blks.length - 1, onClick: () => moveBlock(bi, 1) },
-                        ] : []),
-                        { label: 'Remover', icon: 'trash', danger: true, onClick: () => removeExercise(i) },
-                      ]} />
+                  <div className="fx-row" key={ex.id}>
+                    <span className="fx-mark">{i + 1}</span>
+                    <div className="fx-sum">
+                      <strong>{ex.name}</strong>
+                      <small>{ex.muscleGroup} · {plannedSummary(ex.plannedSets)}</small>
+                      {ex.notes ? <small className="fx-note">{ex.notes}</small> : null}
                     </div>
-                    {ex.notes ? <div className="meta">{ex.notes}</div> : null}
+                    <MoreMenu items={[
+                      { label: 'Editar', icon: 'edit', onClick: () => openEditExercise(i) },
+                      ...(!isBi ? [
+                        { label: 'Subir', icon: 'up', disabled: bi === 0, onClick: () => moveBlock(bi, -1) },
+                        { label: 'Descer', icon: 'down', disabled: bi === blks.length - 1, onClick: () => moveBlock(bi, 1) },
+                      ] : []),
+                      { label: 'Remover', icon: 'trash', danger: true, onClick: () => removeExercise(i) },
+                    ]} />
                   </div>
                 );
               });
