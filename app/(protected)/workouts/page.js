@@ -360,12 +360,6 @@ export default function WorkoutsPage() {
             <div className="faint" style={{ padding: '8px 0' }}>Nenhum exercício ainda.</div>
           ) : (
             groupBlocks(draft.exercises).map((blk, bi, blks) => {
-              const arrows = (
-                <div className="reorder-btns">
-                  <button className="btn btn-sm" disabled={bi === 0} onClick={() => moveBlock(bi, -1)} title="Subir"><Icon name="up" /></button>
-                  <button className="btn btn-sm" disabled={bi === blks.length - 1} onClick={() => moveBlock(bi, 1)} title="Descer"><Icon name="down" /></button>
-                </div>
-              );
               const isBi = blk.idxs.length > 1;
               const rows = blk.idxs.map((i) => {
                 const ex = draft.exercises[i];
@@ -376,20 +370,23 @@ export default function WorkoutsPage() {
                         <strong>{ex.name}</strong>
                         <div className="meta">{ex.muscleGroup} · {plannedSummary(ex.plannedSets)}</div>
                       </div>
-                      <div className="row">
-                        {!isBi && arrows}
-                        <button className="btn btn-sm" onClick={() => openEditExercise(i)} title="Editar"><Icon name="edit" /></button>
-                        <button className="btn btn-sm btn-danger" onClick={() => removeExercise(i)} title="Remover"><Icon name="trash" /></button>
-                      </div>
+                      <MoreMenu items={[
+                        { label: 'Editar', icon: 'edit', onClick: () => openEditExercise(i) },
+                        ...(!isBi ? [
+                          { label: 'Subir', icon: 'up', disabled: bi === 0, onClick: () => moveBlock(bi, -1) },
+                          { label: 'Descer', icon: 'down', disabled: bi === blks.length - 1, onClick: () => moveBlock(bi, 1) },
+                        ] : []),
+                        { label: 'Remover', icon: 'trash', danger: true, onClick: () => removeExercise(i) },
+                      ]} />
                     </div>
                     {ex.notes ? <div className="meta">{ex.notes}</div> : null}
                   </div>
                 );
               });
-              return isBi ? <Biset key={blk.key} right={<div className="row" style={{ gap: 6 }}>
-                <button className="btn btn-sm" disabled={bi === 0} onClick={() => moveBlock(bi, -1)} title="Subir bi-set"><Icon name="up" /></button>
-                <button className="btn btn-sm" disabled={bi === blks.length - 1} onClick={() => moveBlock(bi, 1)} title="Descer bi-set"><Icon name="down" /></button>
-              </div>}>{rows}</Biset> : rows;
+              return isBi ? <Biset key={blk.key} right={<MoreMenu label="Mais ações do bi-set" items={[
+                { label: 'Subir bi-set', icon: 'up', disabled: bi === 0, onClick: () => moveBlock(bi, -1) },
+                { label: 'Descer bi-set', icon: 'down', disabled: bi === blks.length - 1, onClick: () => moveBlock(bi, 1) },
+              ]} />}>{rows}</Biset> : rows;
             })
           )}
 

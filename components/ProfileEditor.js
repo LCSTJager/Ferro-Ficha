@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import Icon from '@/components/Icon';
+import FeaturedPicker from '@/components/FeaturedPicker';
 import Modal from '@/components/Modal';
 import Avatar from '@/components/Avatar';
 import PhotoCropper from '@/components/PhotoCropper';
@@ -136,13 +137,7 @@ export default function ProfileEditor({ supabase, profile, exerciseNames, onClos
       <div className="field">
         <label>Exercícios em destaque (até 3)</label>
         {exerciseNames.length ? (
-          <div className="pr-chips" style={{ marginTop: 0 }}>
-            {exerciseNames.map((n) => (
-              <button key={n} type="button" className={'btn btn-sm' + (featured.includes(n) ? ' btn-primary' : '')} onClick={() => toggleFeatured(n)}>
-                {featured.includes(n) && <Icon name="check" size={12} />} {n}
-              </button>
-            ))}
-          </div>
+          <FeaturedPicker names={exerciseNames} value={featured} onToggle={toggleFeatured} />
         ) : (
           <div className="faint" style={{ fontSize: 12 }}>Depois do primeiro treino. Sem escolha, vão as 3 maiores cargas.</div>
         )}
