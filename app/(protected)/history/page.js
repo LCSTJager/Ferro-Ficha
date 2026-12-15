@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import SessionComments from '@/components/SessionComments';
 import { toast } from '@/lib/toast';
+import { takePendingSession } from '@/lib/nav';
 import { confirmDialog } from '@/lib/confirm';
 import { fmtDate, fmtDateTime, fmtDuration, calcSessionVolume } from '@/lib/utils';
 
@@ -22,8 +23,15 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(!cached);
   const [filters, setFilters] = useState({ date: '', gymId: '', workoutId: '' });
   const [detail, setDetail] = useState(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [pendingId] = useState(() => takePendingSession()); // veio do Início: abre direto o treino tocado
 
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (!pendingId || detail) return;
+    const s = sessions.find((x) => x.id === pendingId);
+    if (s) setDetail(s);
+  }, [sessions, pendingId]);
 
   async function load() {
     if (!peek('history')) setLoading(true);
@@ -48,6 +56,7 @@ export default function HistoryPage() {
     load();
   }
 
+  const activeFilters = [filters.date, filters.gymId, filters.workoutId].filter(Boolean).length;
   const filtered = sessions.filter((s) => {
     if (filters.date && s.start_time.slice(0, 10) !== filters.date) return false;
     if (filters.gymId && s.gym_id !== filters.gymId) return false;
@@ -57,18 +66,11 @@ export default function HistoryPage() {
 
   return (
     <div>
-      <div className="section-title"><h2>Histórico</h2></div>
-      <div className="filters">
-        <input type="date" value={filters.date} onChange={(e) => setFilters({ ...filters, date: e.target.value })} />
-        <select value={filters.gymId} onChange={(e) => setFilters({ ...filters, gymId: e.target.value })}>
-          <option value="">Todas academias</option>
-          {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
-        <select value={filters.workoutId} onChange={(e) => setFilters({ ...filters, workoutId: e.target.value })}>
-          <option value="">Todos treinos</option>
-          {workouts.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-        </select>
-        <button className="btn btn-sm" onClick={() => setFilters({ date: '', gymId: '', workoutId: '' })}>Limpar</button>
+      <div className="section-title">
+        <h2>Histórico</h2>
+        <button className={'icon-btn filter-btn' + (activeFilters ? ' on' : '')} onClick={() => setFilterOpen(true)} aria-label="Filtros">
+          <Icon name="filter" size={18} />{activeFilters ? <span className="filter-dot">{activeFilters}</span> : null}
+        </button>
       </div>
 
       {loading ? (
@@ -90,6 +92,33 @@ export default function HistoryPage() {
             );
           })}
         </div>
+      )}
+
+      {filterOpen && (
+        <Modal onClose={() => setFilterOpen(false)}>
+          <div className="modal-head"><h2>Filtros</h2><button className="icon-btn" onClick={() => setFilterOpen(false)} aria-label="Fechar"><Icon name="x" /></button></div>
+          <div className="filter-form">
+            <label><span>Dia</span>
+              <input type="date" value={filters.date} onChange={(e) => setFilters({ ...filters, date: e.target.value })} />
+            </label>
+            <label><span>Academia</span>
+              <select value={filters.gymId} onChange={(e) => setFilters({ ...filters, gymId: e.target.value })}>
+                <option value="">Todas</option>
+                {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </label>
+            <label><span>Ficha</span>
+              <select value={filters.workoutId} onChange={(e) => setFilters({ ...filters, workoutId: e.target.value })}>
+                <option value="">Todas</option>
+                {workouts.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="row" style={{ marginTop: 16 }}>
+            <button className="btn" style={{ flex: 1 }} disabled={!activeFilters} onClick={() => setFilters({ date: '', gymId: '', workoutId: '' })}>Limpar</button>
+            <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setFilterOpen(false)}>Ver {filtered.length}</button>
+          </div>
+        </Modal>
       )}
 
       {detail && (
