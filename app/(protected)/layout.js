@@ -65,11 +65,13 @@ export default function ProtectedLayout({ children }) {
 
   // Troca de aba sem ida ao servidor: só atualiza a URL (o Next acompanha o history)
   // e a aba certa é desenhada na hora. Rotas fora das abas seguem pelo router normal.
+  useEffect(() => { document.querySelector('#app main')?.scrollTo(0, 0); }, [pathname]); // rota nova começa no topo
+  const toTop = () => { window.scrollTo(0, 0); document.querySelector('#app main')?.scrollTo(0, 0); };
   function go(href) {
-    if (href === pathname) { window.scrollTo(0, 0); return; }
+    if (href === pathname) { toTop(); return; }
     if (TAB_PAGES[href]) {
       window.history.pushState(null, '', href);
-      window.scrollTo(0, 0);
+      toTop();
     } else {
       router.push(href);
     }
