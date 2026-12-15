@@ -7,6 +7,7 @@ import Icon from '@/components/Icon';
 import { createClient } from '@/lib/supabase/client';
 import Modal from '@/components/Modal';
 import { toast } from '@/lib/toast';
+import InstallBanner from '@/components/InstallBanner';
 import { fmtDate, fmtDuration, saveActiveSession, plannedSummary, loadActiveSession, clearActiveSession } from '@/lib/utils';
 import { fetchExerciseHistory, buildSetsWithPlaceholders, normName } from '@/lib/history';
 
@@ -137,6 +138,7 @@ export default function DashboardPage() {
 
   return (
     <div>
+      <InstallBanner />
       <div className="hero-start" style={{ marginBottom: 18 }}>
         <div className="plate"><Icon name="dumbbell" size={30} /></div>
         <div className="info">
