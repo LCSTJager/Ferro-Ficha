@@ -40,7 +40,7 @@ export default function ConfiguracoesPage() {
   const [requests, setRequests] = useState([]);
   const [light, setLight] = useState(false);
   const [pushOpen, setPushOpen] = useState(false);
-  const [acc, setAcc] = useState(null); // 'username' | 'email' | 'password'
+  const [acc, setAcc] = useState(false);
   const [pushSt, setPushSt] = useState(null);
   const [savingPriv, setSavingPriv] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -95,7 +95,7 @@ export default function ConfiguracoesPage() {
   async function deleteAccount() {
     const ok = await confirmDialog({
       title: 'Excluir minha conta?',
-      message: 'Conta, fichas, histórico, foto e seguidores somem para sempre. Quer guardar algo? Exporte o backup antes.',
+      message: 'Tudo some: fichas, treinos, foto, seguidores. Sem volta. Faça o backup antes.',
       confirmLabel: 'Excluir tudo',
       danger: true,
       typeToConfirm: 'EXCLUIR',
@@ -142,9 +142,7 @@ export default function ConfiguracoesPage() {
       <div className="cfg-group">
         <div className="cfg-label">Conta</div>
         <div className="card cfg-card">
-          {profile ? <Row icon="user" title={'@' + profile.username} sub="Seu @. Dá pra trocar." onClick={() => setAcc('username')} /> : null}
-          <Row icon="chat" title={me?.email || '...'} sub="E-mail de login" onClick={() => setAcc('email')} />
-          <Row icon="lock" title="Senha" sub="Trocar por uma nova." onClick={() => setAcc('password')} />
+          <Row icon="user" title="Dados da conta" sub={profile ? '@' + profile.username : me?.email} onClick={() => setAcc(true)} />
           <Row icon="logout" title="Sair" onClick={signOut} />
         </div>
       </div>
@@ -153,7 +151,7 @@ export default function ConfiguracoesPage() {
         <div className="cfg-group">
           <div className="cfg-label">Privacidade</div>
           <div className="card cfg-card">
-            <Row icon="lock" title="Perfil privado" sub="Você escolhe quem te segue." right={<Switch on={!!profile.is_private} label="Perfil privado" disabled={savingPriv} onChange={setPrivate} />} />
+            <Row icon="lock" title="Perfil privado" sub="Você aprova quem te segue." right={<Switch on={!!profile.is_private} label="Perfil privado" disabled={savingPriv} onChange={setPrivate} />} />
           </div>
         </div>
       ) : null}
@@ -162,8 +160,8 @@ export default function ConfiguracoesPage() {
         <div className="cfg-label">App</div>
         <div className="card cfg-card">
           <Row icon="bell" title="Avisos" sub={pushText} onClick={() => setPushOpen(true)} />
-          <Row icon={light ? 'sun' : 'moon'} title="Tema claro" sub="Claro ou escuro." right={<Switch on={light} label="Tema claro" onChange={toggleTheme} />} />
-          <Row icon="database" title="Dados" sub="Backup e importação." onClick={() => router.push('/data')} />
+          <Row icon={light ? 'sun' : 'moon'} title="Tema claro" right={<Switch on={light} label="Tema claro" onChange={toggleTheme} />} />
+          <Row icon="database" title="Dados" sub="Backup e importar" onClick={() => router.push('/data')} />
         </div>
       </div>
 
@@ -178,12 +176,12 @@ export default function ConfiguracoesPage() {
       <div className="cfg-group">
         <div className="cfg-label">Zona de perigo</div>
         <div className="card cfg-card">
-          <Row icon="trash" title={deleting ? 'Excluindo...' : 'Excluir minha conta'} sub="Apaga tudo. Sem volta." danger onClick={deleting ? undefined : deleteAccount} />
+          <Row icon="trash" title={deleting ? 'Excluindo...' : 'Excluir minha conta'} sub="Sem volta." danger onClick={deleting ? undefined : deleteAccount} />
         </div>
       </div>
 
       {pushOpen && <PushModal onClose={() => { setPushOpen(false); pushState().then(setPushSt).catch(() => {}); }} />}
-      {acc ? <AccountModal kind={acc} current={profile?.username} email={me?.email} onClose={() => setAcc(null)} onDone={(u) => { if (acc === 'username') { setProfile((p) => ({ ...p, username: u })); put('perfil', null); } setAcc(null); }} /> : null}
+      {acc ? <AccountModal username={profile?.username} email={me?.email} onClose={() => setAcc(false)} onDone={(u) => { if (u) { setProfile((p) => ({ ...p, username: u })); put('perfil', null); } setAcc(false); }} /> : null}
 </div>
   );
 }

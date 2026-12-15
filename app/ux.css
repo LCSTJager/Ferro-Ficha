@@ -281,6 +281,11 @@ button.cfg-row:active{background:var(--surface2);}
 .fp-opt:last-child{border-bottom:0;}
 .fp-tick{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--text-faint);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
 .fp-opt.on .fp-tick{background:var(--accent);border-color:var(--accent);color:#111;}
+/* filtro "Dia": o campo de data do iPhone tem largura própria e estourava o modal */
+.filter-form{grid-template-columns:minmax(0,1fr);}
+.filter-form label{min-width:0;}
+.filter-form input[type=date]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;height:44px;text-align:left;}
+.filter-form input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0;}
 /* conta */
 .acc-hint{font-size:12px;margin-top:6px;}
 .acc-hint.good{color:var(--ok,#3ecf8e);}
@@ -304,3 +309,4 @@ button.cfg-row:active{background:var(--surface2);}
 .fx-sum .fx-note{font-style:italic;}
 .biset .fx-row{margin-bottom:6px;background:var(--surface);}
 .biset .fx-row:last-child{margin-bottom:0;}
+.acc-link{background:none;border:0;color:var(--accent);font-size:13px;padding:6px 0 0;cursor:pointer;text-align:left;}
