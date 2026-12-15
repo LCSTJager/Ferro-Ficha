@@ -112,7 +112,7 @@ function ProfileScreen({ supabase, meId, hasProfile, userId, push, onChanged }) 
         <div><div className="n">{fmtVolume(profile.total_volume)}</div><div className="l">Volume</div></div>
         <div><div className="n" style={{ fontSize: 12 }}>{lastTrainedText(profile.last_session_at).replace('Treinou ', '')}</div><div className="l">Treinou</div></div>
       </div>
-      <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Recordes em destaque</h3>
+      <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>PRs</h3>
       {prs.length ? prs.map((p) => (
         <div className="pr-row" key={p.name}><Icon name="trophy" size={16} /><span>{p.name}</span><span className="kg">{fmtKg(p.kg)}</span></div>
       )) : <div className="faint" style={{ fontSize: 13, marginBottom: 8 }}>Ainda sem recordes registrados.</div>}

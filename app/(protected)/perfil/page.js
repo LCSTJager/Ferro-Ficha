@@ -80,13 +80,12 @@ export default function PerfilPage() {
 
   return (
     <div className="perfil-page">
-      <div className="section-title"><h2>Perfil</h2>
+      <div className="section-title"><h2>{profile ? 'Encontrar pessoas' : 'Perfil'}</h2>
         <button className="icon-btn" onClick={() => router.push('/configuracoes')} aria-label="Configurações" title="Configurações"><Icon name="settings" size={18} /></button>
       </div>
 
       {profile ? (
         <>
-          <div className="section-title"><h2>Encontrar pessoas</h2></div>
           <form onSubmit={search} className="row" style={{ marginBottom: 12 }}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou @usuário" />
             <button className="btn btn-primary" disabled={searching}>Buscar</button>
@@ -139,7 +138,7 @@ export default function PerfilPage() {
             <div><div className="n" style={{ fontSize: 12 }}>{lastTrainedText(profile.last_session_at).replace('Treinou ', '')}</div><div className="l">Treinou</div></div>
           </div>
 
-          <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Recordes em destaque</h3>
+          <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>PRs</h3>
           {prs.length ? prs.map((p) => (
             <div className="pr-row" key={p.name}><Icon name="trophy" size={16} /><span>{p.name}</span><span className="kg">{fmtKg(p.kg)}</span></div>
           )) : <div className="faint" style={{ fontSize: 13 }}>Recordes aparecem depois dos primeiros treinos com carga.</div>}

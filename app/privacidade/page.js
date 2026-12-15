@@ -26,7 +26,7 @@ export default function Privacidade() {
       <p>Para fazer o app funcionar: guardar seus treinos, calcular estatísticas, mostrar seu perfil a quem você permitir, enviar fichas e avisos. Base legal: execução do serviço que você pediu e, para avisos, o seu consentimento (você liga e desliga quando quiser).</p>
 
       <h2>4. Quem vê o quê</h2>
-      <p>Seus treinos, fichas e estatísticas são privados: só você vê. Seu perfil mostra nome, @, foto, cor e, se for público, bio, recordes em destaque e resumo de treinos. Perfil privado: só pessoas que você aceitar veem esses detalhes; nome, @ e foto continuam visíveis na busca para que te encontrem. Comentários em um treino aparecem para o dono do treino e para quem comentou.</p>
+      <p>Seus treinos, fichas e estatísticas são privados: só você vê. Seu perfil mostra nome, @, foto, cor e, se for público, bio, PRs e resumo de treinos. Perfil privado: só pessoas que você aceitar veem esses detalhes; nome, @ e foto continuam visíveis na busca para que te encontrem. Comentários em um treino aparecem para o dono do treino e para quem comentou.</p>
 
       <h2>5. Com quem compartilhamos</h2>
       <p>Só com quem opera a infraestrutura do app, que trata os dados por nossa conta:</p>
