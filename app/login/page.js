@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { TERMS_VERSION } from '@/lib/legal';
 
 function traduzErro(msg) {
   const map = {
@@ -20,6 +21,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
+  const [agree, setAgree] = useState(false);
   const router = useRouter();
   const supabase = createClient();
 
@@ -39,7 +41,8 @@ export default function LoginPage() {
         router.refresh();
       }
     } else {
-      const { error } = await supabase.auth.signUp({ email, password });
+      if (!agree) { setError('Marque a caixa para criar a conta.'); setLoading(false); return; }
+      const { error } = await supabase.auth.signUp({ email, password, options: { data: { terms_version: TERMS_VERSION } } });
       if (error) {
         setError(traduzErro(error.message));
       } else {
@@ -71,6 +74,12 @@ export default function LoginPage() {
             <label>Senha</label>
             <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="mínimo 6 caracteres" />
           </div>
+          {mode === 'signup' && (
+            <label className="terms-check" style={{ marginBottom: 12 }}>
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              <span>Li e concordo com os <a href="/termos" target="_blank" rel="noopener noreferrer">Termos</a> e a <a href="/privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.</span>
+            </label>
+          )}
           <button className="btn btn-primary btn-block" disabled={loading} type="submit">
             {loading ? 'Aguarde...' : mode === 'signin' ? 'Entrar' : 'Criar conta'}
           </button>

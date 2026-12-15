@@ -1,4 +1,5 @@
 'use client';
+import { basicProfiles } from '@/lib/people';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
@@ -28,7 +29,7 @@ export default function CoachingSection() {
     const ids = (rows || []).map((r) => r.teacher_id);
     let profiles = {};
     if (ids.length) {
-      const { data: ps } = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id', ids);
+      const ps = await basicProfiles(supabase, ids);
       profiles = Object.fromEntries((ps || []).map((p) => [p.user_id, p]));
     }
     setLinks((rows || []).map((r) => ({ ...r, teacher: profiles[r.teacher_id] })));

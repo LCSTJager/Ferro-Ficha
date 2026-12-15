@@ -4,14 +4,12 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { SkeletonProfile } from '@/components/Skeleton';
 import Avatar from '@/components/Avatar';
-import PushModal from '@/components/PushModal';
-import MoreMenu from '@/components/MoreMenu';
 import { cardTint } from '@/lib/cardColor';
 import ProfileEditor from '@/components/ProfileEditor';
 import ProfileModal from '@/components/ProfileModal';
 import CoachingSection from '@/components/CoachingSection';
 import { createClient } from '@/lib/supabase/client';
-import { clearCache, peek, put } from '@/lib/cache';
+import { peek, put } from '@/lib/cache';
 import { toast } from '@/lib/toast';
 import { fmtKg, fmtVolume, lastTrainedText } from '@/lib/profile';
 
@@ -28,25 +26,9 @@ export default function PerfilPage() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null); // null = sem busca
   const [searching, setSearching] = useState(false);
-  const [pushOpen, setPushOpen] = useState(false);
   const [modal, setModal] = useState(null); // start do ProfileModal
-  const [light, setLight] = useState(false);
 
-  useEffect(() => { load(); setLight(document.documentElement.getAttribute('data-theme') === 'light'); }, []);
-
-  function toggleTheme() {
-    const next = light ? 'dark' : 'light';
-    setLight(!light);
-    document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('ferroficha_theme', next);
-  }
-
-  async function signOut() {
-    await supabase.auth.signOut();
-    clearCache();
-    router.push('/login');
-    router.refresh();
-  }
+  useEffect(() => { load(); }, []);
 
   async function load() {
     if (!peek('perfil')) setLoading(true);
@@ -98,19 +80,12 @@ export default function PerfilPage() {
 
   return (
     <div className="perfil-page">
-      <div className="section-title"><h2>Perfil</h2>
-        <MoreMenu items={[
-          ...(profile ? [{ label: 'Editar perfil', icon: 'edit', onClick: () => setEditor(true) }] : []),
-          { label: 'Avisos', icon: 'bell', onClick: () => setPushOpen(true) },
-          { label: 'Dados', icon: 'database', onClick: () => router.push('/data') },
-          { label: light ? 'Tema escuro' : 'Tema claro', icon: light ? 'moon' : 'sun', onClick: toggleTheme },
-          { label: 'Sair', icon: 'logout', onClick: signOut },
-        ]} />
+      <div className="section-title"><h2>{profile ? 'Encontrar pessoas' : 'Perfil'}</h2>
+        <button className="icon-btn" onClick={() => router.push('/configuracoes')} aria-label="Configurações" title="Configurações"><Icon name="settings" size={18} /></button>
       </div>
 
       {profile ? (
         <>
-          <div className="section-title"><h2>Encontrar pessoas</h2></div>
           <form onSubmit={search} className="row" style={{ marginBottom: 12 }}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome ou @usuário" />
             <button className="btn btn-primary" disabled={searching}>Buscar</button>
@@ -125,7 +100,7 @@ export default function PerfilPage() {
                     return (
                       <div key={r.user_id} className={'list-item' + (t ? ' ' + t.className : '')} style={{ cursor: 'pointer', ...(t?.style || {}) }} onClick={() => setModal({ type: 'profile', userId: r.user_id })}>
                         <Avatar url={r.avatar_url} name={r.display_name} size={44} />
-                        <div className="main"><h3>{r.display_name}</h3><div className="faint" style={{ fontSize: 12 }}>@{r.username}</div></div>
+                        <div className="main"><h3>{r.display_name}</h3><div className="faint" style={{ fontSize: 12 }}>@{r.username}{r.is_private ? ' · privado' : ''}</div></div>
                       </div>
                     );
                   })}
@@ -145,6 +120,7 @@ export default function PerfilPage() {
         </div>
       ) : (
         <div className={'card' + (tint ? ' ' + tint.className : '')} style={{ marginBottom: 14, ...(tint?.style || {}) }}>
+          <button className="icon-btn card-edit" onClick={() => setEditor(true)} aria-label="Editar perfil" title="Editar perfil"><Icon name="edit" size={16} /></button>
           <div className="profile-head">
             <Avatar url={profile.avatar_url} name={profile.display_name} size={84} />
             <h2>{profile.display_name}</h2>
@@ -162,7 +138,7 @@ export default function PerfilPage() {
             <div><div className="n" style={{ fontSize: 12 }}>{lastTrainedText(profile.last_session_at).replace('Treinou ', '')}</div><div className="l">Treinou</div></div>
           </div>
 
-          <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>Recordes em destaque</h3>
+          <h3 style={{ margin: '0 0 8px', fontSize: 15, fontFamily: 'var(--font-body)', fontWeight: 700 }}>PRs</h3>
           {prs.length ? prs.map((p) => (
             <div className="pr-row" key={p.name}><Icon name="trophy" size={16} /><span>{p.name}</span><span className="kg">{fmtKg(p.kg)}</span></div>
           )) : <div className="faint" style={{ fontSize: 13 }}>Recordes aparecem depois dos primeiros treinos com carga.</div>}
@@ -192,7 +168,6 @@ export default function PerfilPage() {
           onSaved={() => { setEditor(false); load(); }}
         />
       )}
-      {pushOpen && <PushModal onClose={() => setPushOpen(false)} />}
     </div>
   );
 }
