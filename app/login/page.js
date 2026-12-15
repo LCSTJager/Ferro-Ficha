@@ -6,7 +6,7 @@ import { TERMS_VERSION } from '@/lib/legal';
 
 function traduzErro(msg) {
   const map = {
-    'Invalid login credentials': 'E-mail ou senha inválidos.',
+    'Invalid login credentials': 'Usuário/e-mail ou senha inválidos.',
     'User already registered': 'Já existe uma conta com esse e-mail.',
     'Password should be at least 6 characters': 'A senha precisa ter pelo menos 6 caracteres.',
     'Email not confirmed': 'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.',
@@ -31,7 +31,23 @@ export default function LoginPage() {
     setInfo('');
     setLoading(true);
     if (mode === 'signin') {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      let error = null;
+      const id = email.trim();
+      if (/^[^@\s]+@[^@\s]+$/.test(id)) {
+        ({ error } = await supabase.auth.signInWithPassword({ email: id, password }));
+      } else {
+        // entrar pelo @usuário: a função resolve o e-mail no servidor
+        try {
+          const r = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '' },
+            body: JSON.stringify({ identifier: id, password }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) error = { message: j.error === 'unconfirmed' ? 'Email not confirmed' : 'Invalid login credentials' };
+          else ({ error } = await supabase.auth.setSession({ access_token: j.access_token, refresh_token: j.refresh_token }));
+        } catch { error = { message: 'Sem conexão. Tente de novo.' }; }
+      }
       if (error) {
         setError(traduzErro(error.message));
       } else {
@@ -67,8 +83,10 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label>E-mail</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" />
+            <label>{mode === 'signin' ? 'E-mail ou @usuário' : 'E-mail'}</label>
+            {mode === 'signin'
+              ? <input required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com ou @usuario" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" autoComplete="username" />
+              : <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" />}
           </div>
           <div className="field">
             <label>Senha</label>
