@@ -166,7 +166,7 @@ export default function DashboardPage() {
         recent.map((s) => {
           const gym = gyms.find((g) => g.id === s.gym_id);
           return (
-            <div key={s.id} className="list-item" style={{ marginBottom: 8, cursor: 'pointer' }} onClick={() => { requestOpenSession(s.id); router.push('/history'); }}>
+            <div key={s.id} className="list-item" style={{ marginBottom: 8, cursor: 'pointer' }} onClick={() => { requestOpenSession(s.id); router.push('/perfil'); }}>
               <div className="main">
                 <h3>{s.workout_name}</h3>
                 <div className="faint">{fmtDate(s.start_time)} · {fmtDuration(s.duration_sec)} {gym ? '· ' + gym.name : ''}</div>
