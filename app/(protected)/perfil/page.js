@@ -8,6 +8,7 @@ import { cardTint } from '@/lib/cardColor';
 import ProfileEditor from '@/components/ProfileEditor';
 import ProfileModal from '@/components/ProfileModal';
 import CoachingSection from '@/components/CoachingSection';
+import HistoryList from '@/components/HistoryList';
 import { createClient } from '@/lib/supabase/client';
 import { peek, put } from '@/lib/cache';
 import { toast } from '@/lib/toast';
@@ -146,6 +147,8 @@ export default function PerfilPage() {
       )}
 
       <CoachingSection />
+
+      <div style={{ marginTop: 22 }}><HistoryList /></div>
 
 
       {modal && (

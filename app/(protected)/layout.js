@@ -18,14 +18,14 @@ import GlassRefract from '@/components/GlassRefract';
 // As 5 abas vêm junto com o app: trocar de aba não busca nada na rede
 import DashboardPage from './dashboard/page';
 import WorkoutsPage from './workouts/page';
-import HistoryPage from './history/page';
+import MedidasPage from './medidas/page';
 import StatsPage from './stats/page';
 import PerfilPage from './perfil/page';
 
 const TAB_PAGES = {
   '/dashboard': DashboardPage,
   '/workouts': WorkoutsPage,
-  '/history': HistoryPage,
+  '/medidas': MedidasPage,
   '/stats': StatsPage,
   '/perfil': PerfilPage,
 };
@@ -34,9 +34,9 @@ const TAB_PAGES = {
 const TABS = [
   { id: 'dashboard', href: '/dashboard', label: 'Início', icon: 'home' },
   { id: 'workouts', href: '/workouts', label: 'Fichas', icon: 'clipboard' },
-  { id: 'history', href: '/history', label: 'Histórico', icon: 'clock' },
+  { id: 'medidas', href: '/medidas', label: 'Medidas', icon: 'ruler' },
   { id: 'stats', href: '/stats', label: 'Estatísticas', icon: 'chart' },
-  { id: 'profile', href: '/perfil', label: 'Perfil', icon: 'user', also: ['/gyms', '/data', '/professor', '/configuracoes'] },
+  { id: 'profile', href: '/perfil', label: 'Perfil', icon: 'user', also: ['/history', '/gyms', '/data', '/professor', '/configuracoes'] },
 ];
 
 export default function ProtectedLayout({ children }) {
