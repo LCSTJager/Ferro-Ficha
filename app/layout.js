@@ -1,6 +1,7 @@
 import './globals.css';
 import './ux.css';
 import './glass.css';
+import './skins.css';
 import SplashHider from '@/components/SplashHider';
 
 export const metadata = {
@@ -26,7 +27,7 @@ const themeInitScript = `
   try{
     var t = localStorage.getItem('ferroficha_theme') || 'dark';
     document.documentElement.setAttribute('data-theme', t);
-    if (localStorage.getItem('ferroficha_skin') === 'glass') document.documentElement.setAttribute('data-skin', 'glass');
+    var k = localStorage.getItem('ferroficha_skin'); if (k) document.documentElement.setAttribute('data-skin', k);
   }catch(e){}
 })();
 `;

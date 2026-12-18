@@ -321,3 +321,4 @@ button.cfg-row:active{background:var(--surface2);}
 .pp-line .cfg-text span{font-size:13px;color:var(--text-faint);text-align:left;}
 .pp-extra{display:flex;align-items:center;gap:8px;padding:0 14px 12px 58px;font-size:13px;color:var(--text-faint);}
 .pp-extra select{width:auto;min-width:0;padding:6px 8px;font-size:14px;}
+.skin-pick{width:auto;min-width:120px;padding:8px 10px;font-size:14px;}
