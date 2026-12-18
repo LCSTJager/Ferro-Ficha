@@ -39,6 +39,7 @@ export default function ConfiguracoesPage() {
   const [profile, setProfile] = useState(undefined); // undefined = carregando, null = sem perfil
   const [requests, setRequests] = useState([]);
   const [light, setLight] = useState(false);
+  const [glass, setGlass] = useState(false);
   const [pushOpen, setPushOpen] = useState(false);
   const [acc, setAcc] = useState(false);
   const [pushSt, setPushSt] = useState(null);
@@ -47,6 +48,7 @@ export default function ConfiguracoesPage() {
 
   useEffect(() => {
     setLight(document.documentElement.getAttribute('data-theme') === 'light');
+    setGlass(document.documentElement.getAttribute('data-skin') === 'glass');
     (async () => {
       const { data } = await supabase.auth.getSession();
       const u = data?.session?.user;
@@ -58,6 +60,14 @@ export default function ConfiguracoesPage() {
     })();
     pushState().then(setPushSt).catch(() => setPushSt('unsupported'));
   }, []);
+
+  function toggleGlass(next) {
+    setGlass(next);
+    if (next) document.documentElement.setAttribute('data-skin', 'glass');
+    else document.documentElement.removeAttribute('data-skin');
+    try { next ? localStorage.setItem('ferroficha_skin', 'glass') : localStorage.removeItem('ferroficha_skin'); } catch { /* ok */ }
+    window.dispatchEvent(new Event('ff-skin'));
+  }
 
   function toggleTheme(next) {
     setLight(next);
@@ -161,6 +171,7 @@ export default function ConfiguracoesPage() {
         <div className="card cfg-card">
           <Row icon="bell" title="Avisos" sub={pushText} onClick={() => setPushOpen(true)} />
           <Row icon={light ? 'sun' : 'moon'} title="Tema claro" right={<Switch on={light} label="Tema claro" onChange={toggleTheme} />} />
+          <Row icon="sparkles" title="Liquid Glass" sub="Beta" right={<Switch on={glass} label="Liquid Glass" onChange={toggleGlass} />} />
           <Row icon="database" title="Dados" sub="Backup e importar" onClick={() => router.push('/data')} />
         </div>
       </div>

@@ -14,6 +14,7 @@ import { hydrateCache } from '@/lib/cache';
 import { syncPush } from '@/lib/push';
 import PushPrompt from '@/components/PushPrompt';
 import TermsGate from '@/components/TermsGate';
+import GlassRefract from '@/components/GlassRefract';
 // As 5 abas vêm junto com o app: trocar de aba não busca nada na rede
 import DashboardPage from './dashboard/page';
 import WorkoutsPage from './workouts/page';
@@ -172,6 +173,7 @@ export default function ProtectedLayout({ children }) {
         ))}
       </nav>
       {ready && <TermsGate />}
+      <GlassRefract />
       {ready && <PushPrompt />}
       <Toaster />
       <ConfirmHost />
